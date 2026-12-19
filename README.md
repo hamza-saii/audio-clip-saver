@@ -214,11 +214,10 @@ Please review [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_
 
 If you find **Audio Clip Saver** useful:
 
+- 💖 **Sponsor the project** on [GitHub Sponsors](https://github.com/sponsors/hamza-saii).
 - ⭐ **Star the repository** to help others discover it.
 - 🐛 **Report bugs or suggest features** via [GitHub Issues](https://github.com/hamza-saii/audio-clip-saver/issues).
 - 🔀 **Share a PR** or help improve compatibility and documentation.
-
-_(To enable a Sponsor / Donate button on GitHub, add a `.github/FUNDING.yml` file — see GitHub Docs for supported platforms like GitHub Sponsors, Ko-fi, Buy Me a Coffee, or Open Collective.)_
 
 ---
 
