@@ -1,3 +1,6 @@
+import { isExcludedUrl } from "../shared/config";
+import { DEFAULT_AUDIO_EXTENSION, DEFAULT_EXCLUDED_URL_PATTERNS } from "../shared/constants";
+
 export function getHeader(
   headers: chrome.webRequest.HttpHeader[] | undefined,
   name: string
@@ -8,12 +11,16 @@ export function getHeader(
   return found?.value ?? "";
 }
 
-export function isAudioResponse(url: string, contentType: string): boolean {
+export function isAudioResponse(
+  url: string,
+  contentType: string,
+  excludedPatterns: readonly string[] = DEFAULT_EXCLUDED_URL_PATTERNS
+): boolean {
   const ct = contentType.toLowerCase();
   const u = url.toLowerCase();
 
   // Exclude tiny UI sound effects (notification pop, etc.)
-  if (u.includes("static.xx.fbcdn.net/rsrc.php") || u.includes("/sound/")) {
+  if (isExcludedUrl(u, excludedPatterns)) {
     return false;
   }
 
@@ -56,6 +63,6 @@ export function guessExtension(url: string, contentType: string): string {
   if (ct.includes("webm")) return "webm";
   if (ct.includes("wav") || /\.wav(\?|$)/i.test(url)) return "wav";
   if (ct.includes("aac") || /\.aac(\?|$)/i.test(url)) return "aac";
-  // Messenger voice messages (audio/mp4) are AAC inside an MP4 container (.m4a)
-  return "m4a";
+  // Voice messages (audio/mp4) are AAC inside an MP4 container (.m4a)
+  return DEFAULT_AUDIO_EXTENSION;
 }

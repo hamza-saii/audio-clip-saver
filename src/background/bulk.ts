@@ -1,7 +1,7 @@
 // Download orchestration (bulk ZIP and single file) without a direct `chrome`
 // dependency: everything is injected so the flows are unit-testable.
 
-import { FETCH_TIMEOUT_MS } from "../shared/constants";
+import { DEFAULT_FILENAME_PREFIX, FETCH_TIMEOUT_MS, ZIP_MIME } from "../shared/constants";
 import type { AudioItem, DownloadOneResponse, DownloadTarget } from "../shared/types";
 import { buildZip, type ZipEntry } from "./zip";
 
@@ -16,6 +16,10 @@ export interface DownloadDeps {
   stamp(): string;
   /** Per-audio fetch timeout; defaults to FETCH_TIMEOUT_MS. */
   fetchTimeoutMs?: number;
+  /** Optional filename prefix; defaults to DEFAULT_FILENAME_PREFIX. */
+  filenamePrefix?: string;
+  /** Optional bulk saveAs toggle; defaults to true. */
+  saveAsBulk?: boolean;
 }
 
 export interface BulkResult {
@@ -23,8 +27,12 @@ export interface BulkResult {
   failed: string[];
 }
 
-export function entryName(item: AudioItem, n: number): string {
-  return `audio-clip-${item.stamp}-${n}.${item.ext}`;
+export function entryName(
+  item: AudioItem,
+  n: number,
+  prefix: string = DEFAULT_FILENAME_PREFIX
+): string {
+  return `${prefix}-${item.stamp}-${n}.${item.ext}`;
 }
 
 export function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
@@ -56,6 +64,7 @@ export async function runBulkDownload(
   targets: DownloadTarget[],
   deps: DownloadDeps
 ): Promise<BulkResult> {
+  const prefix = deps.filenamePrefix ?? DEFAULT_FILENAME_PREFIX;
   const list = await deps.getItems(tabId);
   const files: ZipEntry[] = [];
   // A selected audio that is missing from the archive must ALWAYS be reported
@@ -66,12 +75,15 @@ export async function runBulkDownload(
     deps.progress(tabId, `Fetching ${i + 1}/${targets.length}...`);
     const item = list.find((it) => it.key === key);
     if (!item) {
-      // Evicted (MAX_ITEMS_PER_TAB) or cleared since the popup was rendered
+      // Evicted (maxItemsPerTab) or cleared since the popup was rendered
       failed.push(`#${n}`);
       continue;
     }
     try {
-      files.push({ name: entryName(item, n), data: await fetchWithTimeout(tabId, item, deps) });
+      files.push({
+        name: entryName(item, n, prefix),
+        data: await fetchWithTimeout(tabId, item, deps),
+      });
     } catch {
       failed.push(`#${n}`);
     }
@@ -83,7 +95,12 @@ export async function runBulkDownload(
   }
 
   deps.progress(tabId, "Building the ZIP...");
-  await deps.saveBytes(buildZip(files), `audio-clip-${deps.stamp()}.zip`, "application/zip", true);
+  await deps.saveBytes(
+    buildZip(files),
+    `${prefix}-${deps.stamp()}.zip`,
+    ZIP_MIME,
+    deps.saveAsBulk ?? true
+  );
 
   deps.progress(
     tabId,
@@ -123,7 +140,7 @@ export async function runSingleDownload(
     const item = (await deps.getItems(tabId)).find((it) => it.key === target.key);
     if (!item) return { ok: false, error: "this audio is no longer in the list" };
 
-    const filename = entryName(item, target.n);
+    const filename = entryName(item, target.n, deps.filenamePrefix ?? DEFAULT_FILENAME_PREFIX);
     if (item.source === "net") {
       await deps.downloadUrl(item.url, filename);
     } else {

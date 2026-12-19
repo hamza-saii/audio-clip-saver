@@ -1,6 +1,7 @@
 // Popup UI: lists audio tracks detected on the active tab with preview and download actions.
 
-import { storageKeyForTab } from "../shared/constants";
+import { applyTheme, loadConfig, sanitizeConfig } from "../shared/config";
+import { CONFIG_STORAGE_KEY, MSG_TYPE, storageKeyForTab } from "../shared/constants";
 import type {
   AudioItem,
   BulkDownloadMessage,
@@ -29,6 +30,7 @@ const checkAll = getRequiredElement("checkAll") as HTMLInputElement;
 const dlAllBtn = getRequiredElement("dlAllBtn") as HTMLButtonElement;
 const bulkStatus = getRequiredElement("bulkStatus");
 const clearBtn = getRequiredElement("clearBtn") as HTMLButtonElement;
+const optionsBtn = getRequiredElement("optionsBtn") as HTMLButtonElement;
 
 let entries: EntryRef[] = [];
 // Tab shown by this popup: progress messages for other tabs are ignored
@@ -107,12 +109,14 @@ async function render(): Promise<void> {
       if (item.source !== "page") throw new Error("Missing URL");
 
       status.textContent = "Loading...";
-      const req: GetDataMessage = { type: "getData", id: item.id };
-      const res = (await chrome.tabs
-        .sendMessage(currentTabId, req, { frameId: item.frameId })
-        .catch((err: unknown) => ({
+      const req: GetDataMessage = { type: MSG_TYPE.GET_DATA, id: item.id };
+      const res = await chrome.tabs
+        .sendMessage<GetDataMessage, GetDataResponse | undefined>(currentTabId, req, {
+          frameId: item.frameId,
+        })
+        .catch((err: unknown): GetDataResponse => ({
           error: err instanceof Error ? err.message : String(err),
-        }))) as GetDataResponse | undefined;
+        }));
 
       if (!res || res.error || !res.dataUrl) {
         status.textContent = `Error: ${res?.error ?? "no response"} — replay the voice message.`;
@@ -131,7 +135,7 @@ async function render(): Promise<void> {
     async function download(): Promise<void> {
       status.textContent = "Downloading...";
       const msg: DownloadOneMessage = {
-        type: "downloadOne",
+        type: MSG_TYPE.DOWNLOAD_ONE,
         tabId: currentTabId,
         target: { key: item.key, n },
       };
@@ -211,7 +215,7 @@ dlAllBtn.addEventListener("click", () => {
     dlAllBtn.disabled = true;
     bulkStatus.textContent = "Starting...";
     const msg: BulkDownloadMessage = {
-      type: "bulkDownload",
+      type: MSG_TYPE.BULK_DOWNLOAD,
       tabId,
       targets: targets.map((e) => ({ key: e.key, n: e.n })),
     };
@@ -220,9 +224,18 @@ dlAllBtn.addEventListener("click", () => {
 });
 
 chrome.runtime.onMessage.addListener((msg: RuntimeMessage | undefined) => {
-  if (msg?.type !== "bulkProgress" || msg.tabId !== shownTabId) return;
+  if (msg?.type !== MSG_TYPE.BULK_PROGRESS || msg.tabId !== shownTabId) return;
   bulkStatus.textContent = msg.text;
   if (msg.done) dlAllBtn.disabled = false;
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName !== "sync" || !(CONFIG_STORAGE_KEY in changes)) return;
+  applyTheme(sanitizeConfig(changes[CONFIG_STORAGE_KEY].newValue).theme);
+});
+
+optionsBtn.addEventListener("click", () => {
+  void chrome.runtime.openOptionsPage();
 });
 
 clearBtn.addEventListener("click", () => {
@@ -234,5 +247,11 @@ clearBtn.addEventListener("click", () => {
     await render();
   })();
 });
+
+void loadConfig()
+  .then((cfg) => {
+    applyTheme(cfg.theme);
+  })
+  .catch(() => {});
 
 void render();

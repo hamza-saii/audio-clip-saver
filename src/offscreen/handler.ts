@@ -2,6 +2,7 @@
 // Receives the ZIP in base64 chunks, reassembles it as a Blob, and returns a blob: URL.
 
 import { base64ToBytes } from "../shared/base64";
+import { OFFSCREEN_MSG_TYPE } from "../shared/constants";
 import type { OffscreenMessage, OffscreenResponse } from "../shared/types";
 
 export function createOffscreenHandler() {
@@ -9,13 +10,13 @@ export function createOffscreenHandler() {
 
   return function handle(msg: OffscreenMessage): OffscreenResponse {
     switch (msg.type) {
-      case "zipChunk": {
+      case OFFSCREEN_MSG_TYPE.ZIP_CHUNK: {
         const parts = jobs.get(msg.jobId) ?? [];
         parts[msg.index] = msg.chunk;
         jobs.set(msg.jobId, parts);
         return { ok: true };
       }
-      case "zipFinish": {
+      case OFFSCREEN_MSG_TYPE.ZIP_FINISH: {
         const parts = jobs.get(msg.jobId);
         jobs.delete(msg.jobId);
         if (!parts) return { ok: false, error: `unknown job: ${msg.jobId}` };
@@ -28,7 +29,7 @@ export function createOffscreenHandler() {
         );
         return { ok: true, url: URL.createObjectURL(blob) };
       }
-      case "revoke":
+      case OFFSCREEN_MSG_TYPE.REVOKE:
         URL.revokeObjectURL(msg.url);
         return { ok: true };
     }
