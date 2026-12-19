@@ -4,10 +4,30 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    open-pull-requests-limit: 5
+    # A package joins the FIRST group it matches. Major updates outside a group get
+    # their own pull request, so one breaking major never blocks the other updates.
     groups:
-      dev-dependencies:
+      # Minor and patch updates are safe to batch together
+      dev-dependencies-minor-patch:
         dependency-type: development
+        update-types: [minor, patch]
+      # Lint stack: these packages declare peer dependencies on each other
+      # and must move to a new major version together
+      eslint-major:
+        patterns: ["eslint", "@eslint/*", "eslint-config-prettier", "typescript-eslint"]
+        update-types: [major]
+    ignore:
+      # typescript-eslint requires TypeScript < 6.1 (peer dependency), so npm ci fails
+      # with TypeScript 7 (see PR #4). Remove this rule once `npm view typescript-eslint
+      # peerDependencies` accepts the new TypeScript major.
+      - dependency-name: typescript
+        versions: [">= 6.1"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]

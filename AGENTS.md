@@ -31,6 +31,13 @@ Chrome Manifest V3 extension in TypeScript, bundled with esbuild. See the README
 - **Produced ZIP files are checked by reading them back** (`tests/helpers/zip-reader.ts`, CRC included), and with `unzip -t` when available.
 - **All tests pass before saying the work is done.** Say what was only tested outside Chrome: nothing here replaces a real run in the browser.
 
+## Dependency updates (Dependabot)
+
+- **Before merging or fixing an update, check the peer dependencies** of the packages that depend on it: `npm view <package> peerDependencies`. Dependabot does not check them: it proposed TypeScript 7 while typescript-eslint requires `< 6.1`, and `npm ci` failed (PR #4).
+- **When a version is incompatible, pin the highest compatible version** and add an `ignore` rule to `.github/dependabot.yml`, with a comment saying why and when to remove it. Never install with `--force` or `--legacy-peer-deps`.
+- **Keep majors out of the minor/patch group.** Packages that peer-depend on each other (the ESLint stack) move together in their own group.
+- **The `ignore` rule only works once it is on `main`**: Dependabot reads its configuration from the default branch.
+
 ## Conventions
 
 - **Code, comments, UI text, commit messages and docs are in English** (public repository).
