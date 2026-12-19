@@ -5,7 +5,13 @@
 // URL.createObjectURL, so we delegate blob: URL creation to an offscreen document.
 
 import { toBase64Chunks } from "../shared/base64";
-import { OFFSCREEN_CHUNK_BYTES, OFFSCREEN_PATH } from "../shared/constants";
+import {
+  OFFSCREEN_CHUNK_BYTES,
+  OFFSCREEN_MSG_TYPE,
+  OFFSCREEN_PATH,
+  OFFSCREEN_TARGET,
+  ZIP_MIME,
+} from "../shared/constants";
 import type { OffscreenMessage, OffscreenResponse } from "../shared/types";
 
 let creating: Promise<void> | null = null;
@@ -86,8 +92,8 @@ export async function saveBytesViaOffscreen(
     const chunks = toBase64Chunks(bytes, OFFSCREEN_CHUNK_BYTES);
     for (let index = 0; index < chunks.length; index++) {
       const res = await sendToOffscreen({
-        target: "offscreen",
-        type: "zipChunk",
+        target: OFFSCREEN_TARGET,
+        type: OFFSCREEN_MSG_TYPE.ZIP_CHUNK,
         jobId,
         index,
         chunk: chunks[index],
@@ -95,7 +101,12 @@ export async function saveBytesViaOffscreen(
       if (!res.ok) throw new Error(res.error);
     }
 
-    const finish = await sendToOffscreen({ target: "offscreen", type: "zipFinish", jobId, mime });
+    const finish = await sendToOffscreen({
+      target: OFFSCREEN_TARGET,
+      type: OFFSCREEN_MSG_TYPE.ZIP_FINISH,
+      jobId,
+      mime,
+    });
     if (!finish.ok) throw new Error(finish.error);
     if (!finish.url) throw new Error("offscreen document did not return a URL");
     url = finish.url;
@@ -107,9 +118,11 @@ export async function saveBytesViaOffscreen(
     activeJobs--;
     if (url) {
       const revoked = url;
-      await sendToOffscreen({ target: "offscreen", type: "revoke", url: revoked }).catch(
-        () => undefined
-      );
+      await sendToOffscreen({
+        target: OFFSCREEN_TARGET,
+        type: OFFSCREEN_MSG_TYPE.REVOKE,
+        url: revoked,
+      }).catch(() => undefined);
     }
     // Closing the document also frees chunks of a job that failed halfway
     if (activeJobs === 0) await chrome.offscreen.closeDocument().catch(() => undefined);
@@ -117,5 +130,5 @@ export async function saveBytesViaOffscreen(
 }
 
 export function saveZipViaOffscreen(zip: Uint8Array, filename: string): Promise<void> {
-  return saveBytesViaOffscreen(zip, filename, "application/zip", true);
+  return saveBytesViaOffscreen(zip, filename, ZIP_MIME, true);
 }

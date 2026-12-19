@@ -1,13 +1,40 @@
+:root,
+:root[data-theme="dark"] {
+  --bg: #111827;
+  --surface: #1f2937;
+  --border: #374151;
+  --text: #f3f4f6;
+  --muted: #9ca3af;
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --btn-secondary: #374151;
+  --btn-secondary-hover: #4b5563;
+  --warn: #f59e0b;
+}
+
+:root[data-theme="light"] {
+  --bg: #f9fafb;
+  --surface: #ffffff;
+  --border: #e5e7eb;
+  --text: #111827;
+  --muted: #6b7280;
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --btn-secondary: #e5e7eb;
+  --btn-secondary-hover: #d1d5db;
+  --warn: #b45309;
+}
+
 body {
   font-family:
     system-ui,
     -apple-system,
     sans-serif;
-  width: 340px;
+  width: 350px;
   margin: 0;
   padding: 12px;
-  background: #18191a;
-  color: #e4e6eb;
+  background: var(--bg);
+  color: var(--text);
   font-size: 13px;
 }
 
@@ -17,7 +44,19 @@ header {
   align-items: center;
   margin-bottom: 10px;
   padding-bottom: 8px;
-  border-bottom: 1px solid #3a3b3c;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 h1 {
@@ -34,24 +73,32 @@ button {
   font-weight: 600;
 }
 
-#clearBtn {
-  background: #3a3b3c;
-  color: #e4e6eb;
+#clearBtn,
+.iconBtn {
+  background: var(--btn-secondary);
+  color: var(--text);
 }
 
-#clearBtn:hover {
-  background: #4e4f50;
+#clearBtn:hover,
+.iconBtn:hover {
+  background: var(--btn-secondary-hover);
+}
+
+.iconBtn {
+  padding: 5px 8px;
+  font-size: 13px;
+  line-height: 1;
 }
 
 .empty {
-  color: #b0b3b8;
+  color: var(--muted);
   line-height: 1.45;
   padding: 12px 4px;
 }
 
 .item {
-  background: #242526;
-  border: 1px solid #3a3b3c;
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 8px;
   margin-bottom: 8px;
@@ -62,27 +109,31 @@ button {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 6px;
-  color: #b0b3b8;
+  color: var(--muted);
   font-size: 12px;
 }
 
 .dlBtn {
-  background: #1877f2;
+  background: var(--accent);
   color: #fff;
 }
 
 .dlBtn:hover {
-  background: #166fe5;
+  background: var(--accent-hover);
 }
 
 .playBtn {
   width: 100%;
-  background: #3a3b3c;
-  color: #e4e6eb;
+  background: var(--btn-secondary);
+  color: var(--text);
+}
+
+.playBtn:hover {
+  background: var(--btn-secondary-hover);
 }
 
 .status {
-  color: #f3a64a;
+  color: var(--warn);
   font-size: 11px;
   margin-top: 4px;
 }
@@ -95,7 +146,7 @@ button {
 
 #bulkStatus {
   flex: 1;
-  color: #b0b3b8;
+  color: var(--muted);
   font-size: 11px;
   text-align: right;
 }

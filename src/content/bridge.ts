@@ -1,6 +1,6 @@
 // Isolated-world content script: relays messages between hook.ts (page) and the extension.
 
-import { BRIDGE_SOURCE_TAG, HOOK_SOURCE_TAG } from "../shared/constants";
+import { BRIDGE_SOURCE_TAG, HOOK_SOURCE_TAG, MSG_TYPE } from "../shared/constants";
 import type {
   BridgeGetPostMessage,
   GetDataMessage,
@@ -17,7 +17,7 @@ window.addEventListener("message", (e: MessageEvent<unknown>) => {
   if (e.source !== window || msg?.source !== HOOK_SOURCE_TAG) return;
 
   if (msg.type === "found" && msg.item) {
-    const outgoing: PageAudioMessage = { type: "pageAudio", item: msg.item };
+    const outgoing: PageAudioMessage = { type: MSG_TYPE.PAGE_AUDIO, item: msg.item };
     chrome.runtime.sendMessage(outgoing).catch(() => {});
   } else if (msg.type === "data" && msg.reqId) {
     const cb = pending.get(msg.reqId);
@@ -34,7 +34,7 @@ chrome.runtime.onMessage.addListener(
     _sender,
     sendResponse: (response: GetDataResponse) => void
   ) => {
-    if (msg?.type !== "getData" || !msg.id) return;
+    if (msg?.type !== MSG_TYPE.GET_DATA || !msg.id) return;
     reqCounter += 1;
     const reqId = `${Date.now()}-${reqCounter}`;
     pending.set(reqId, sendResponse);

@@ -1,26 +1,60 @@
+// Shared protocol tags, defaults, message types, and limits.
+
+export const PRODUCT_NAME = "Audio Clip Saver";
+
 export const MAX_ITEMS_PER_TAB = 30;
 export const MIN_AUDIO_SIZE_BYTES = 1024;
 export const MAX_BLOB_SCAN_BYTES = 40 * 1024 * 1024;
-export const BADGE_COLOR = "#1877F2";
+export const FETCH_TIMEOUT_MS = 30_000;
+
+// Neutral teal accent (replaces legacy social-network blue)
+export const BADGE_COLOR = "#0d9488";
+
+export const DEFAULT_AUDIO_EXTENSION = "m4a";
+export const DEFAULT_AUDIO_MIME = "audio/mp4";
+export const ZIP_MIME = "application/zip";
+export const DEFAULT_FILENAME_PREFIX = "audio-clip";
 
 export const HOOK_SOURCE_TAG = "fbas-hook";
 export const BRIDGE_SOURCE_TAG = "fbas-bridge";
+export const OFFSCREEN_TARGET = "offscreen";
 
 export const OFFSCREEN_PATH = "offscreen.html";
 // Must be a positive multiple of 3 so base64 chunks have no internal "=" padding.
 export const OFFSCREEN_CHUNK_BYTES = 3 * 1024 * 1024;
 
-export const MONITORED_URL_PATTERNS: string[] = [
+export const CONFIG_STORAGE_KEY = "config";
+export const TAB_STORAGE_PREFIX = "tab_";
+
+export function storageKeyForTab(tabId: number): string {
+  return `${TAB_STORAGE_PREFIX}${tabId}`;
+}
+
+export const MSG_TYPE = {
+  PAGE_AUDIO: "pageAudio",
+  GET_DATA: "getData",
+  BULK_DOWNLOAD: "bulkDownload",
+  DOWNLOAD_ONE: "downloadOne",
+  BULK_PROGRESS: "bulkProgress",
+} as const;
+
+export const OFFSCREEN_MSG_TYPE = {
+  ZIP_CHUNK: "zipChunk",
+  ZIP_FINISH: "zipFinish",
+  REVOKE: "revoke",
+} as const;
+
+export const DEFAULT_ALLOWED_HOSTS: readonly string[] = [
   "*://*.facebook.com/*",
   "*://*.messenger.com/*",
   "*://*.fbcdn.net/*",
   "*://*.fbsbx.com/*",
 ];
 
-export function storageKeyForTab(tabId: number): string {
-  return `tab_${tabId}`;
-}
+export const DEFAULT_EXCLUDED_URL_PATTERNS: readonly string[] = [
+  "static.xx.fbcdn.net/rsrc.php",
+  "/sound/",
+];
 
-// Maximum time to fetch one audio before it is counted as failed, so that a
-// frame that never answers cannot stall a whole bulk download.
-export const FETCH_TIMEOUT_MS = 30_000;
+// Keep in sync with host_permissions in public/manifest.json
+export const MONITORED_URL_PATTERNS: string[] = [...DEFAULT_ALLOWED_HOSTS];

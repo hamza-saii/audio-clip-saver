@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Audio Clip Saver — Settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="pageHeader">
+        <img src="icons/icon-48.png" alt="" width="36" height="36" />
+        <div>
+          <h1>Audio Clip Saver</h1>
+          <p class="subtitle">Extension settings (synced via Chrome storage)</p>
+        </div>
+      </header>
+
+      <form id="optionsForm">
+        <section class="card">
+          <h2>Allowed Sites</h2>
+          <label class="field">
+            <span>Match patterns or hostnames (one per line)</span>
+            <textarea
+              id="allowedHosts"
+              rows="5"
+              placeholder="*://*.facebook.com/*"
+              spellcheck="false"
+            ></textarea>
+          </label>
+          <p class="hint">
+            Network capture is filtered by these entries. Only hosts included in the extension
+            manifest permissions can be intercepted by Chrome.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2>Capture &amp; Filtering</h2>
+          <label class="toggle">
+            <input type="checkbox" id="captureNetwork" />
+            <span>Capture unencrypted network audio (<code>webRequest</code>)</span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="capturePage" />
+            <span
+              >Capture decrypted in-page audio (<code>Blob</code> / <code>MediaSource</code>)</span
+            >
+          </label>
+          <div class="grid2">
+            <label class="field">
+              <span>Max items per tab</span>
+              <input type="number" id="maxItemsPerTab" min="1" max="200" step="1" />
+            </label>
+            <label class="field">
+              <span>Min audio size (bytes)</span>
+              <input type="number" id="minAudioSizeBytes" min="0" max="10485760" step="128" />
+            </label>
+          </div>
+          <label class="field">
+            <span>Excluded URL substrings (one per line)</span>
+            <textarea id="excludedUrlPatterns" rows="3" spellcheck="false"></textarea>
+          </label>
+        </section>
+
+        <section class="card">
+          <h2>Downloads &amp; Interface</h2>
+          <div class="grid2">
+            <label class="field">
+              <span>Filename prefix</span>
+              <input type="text" id="filenamePrefix" placeholder="audio-clip" />
+            </label>
+            <label class="field">
+              <span>Fetch timeout (ms)</span>
+              <input type="number" id="fetchTimeoutMs" min="1000" max="300000" step="1000" />
+            </label>
+          </div>
+          <label class="toggle">
+            <input type="checkbox" id="saveAsBulk" />
+            <span>Ask where to save bulk ZIP archives (<code>saveAs</code>)</span>
+          </label>
+          <label class="field">
+            <span>Theme</span>
+            <select id="theme">
+              <option value="dark">Dark</option>
+              <option value="light">Light</option>
+              <option value="system">System</option>
+            </select>
+          </label>
+        </section>
+
+        <footer class="actions">
+          <button type="button" id="resetBtn" class="secondaryBtn">Reset defaults</button>
+          <span id="saveStatus" class="status" role="status" aria-live="polite"></span>
+          <button type="submit" id="saveBtn" class="primaryBtn">Save settings</button>
+        </footer>
+      </form>
+    </main>
+    <script src="options.js"></script>
+  </body>
+</html>

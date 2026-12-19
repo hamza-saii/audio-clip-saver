@@ -1,15 +1,16 @@
-// Vérifie que le build produit une extension cohérente (offscreen compris).
+// Verifies that the build outputs a coherent extension (offscreen, options, and icons included).
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-test("build : manifest et fichiers offscreen présents dans dist/", () => {
+test("build: manifest, offscreen, options, and icons exist in dist/", () => {
   execFileSync(process.execPath, ["scripts/build.mjs"], { stdio: "pipe" });
   const manifest = JSON.parse(readFileSync("dist/manifest.json", "utf8"));
-  assert.ok(manifest.permissions.includes("offscreen"), "permission offscreen manquante");
+  assert.ok(manifest.permissions.includes("offscreen"), "missing offscreen permission");
   assert.ok(manifest.permissions.includes("downloads"));
+  assert.equal(manifest.options_ui?.page, "options.html");
   // chrome.runtime.getContexts (offscreen-client.ts) only exists from Chrome 116
   assert.ok(
     Number(manifest.minimum_chrome_version) >= 116,
@@ -19,12 +20,21 @@ test("build : manifest et fichiers offscreen présents dans dist/", () => {
     "background.js",
     "popup.js",
     "popup.html",
+    "popup.css",
+    "options.js",
+    "options.html",
+    "options.css",
     "offscreen.html",
     "offscreen.js",
     "hook.js",
     "bridge.js",
+    "icons/icon-16.png",
+    "icons/icon-32.png",
+    "icons/icon-48.png",
+    "icons/icon-128.png",
   ]) {
-    assert.ok(existsSync(`dist/${f}`), `dist/${f} manquant`);
+    assert.ok(existsSync(`dist/${f}`), `dist/${f} missing`);
   }
   assert.match(readFileSync("dist/offscreen.html", "utf8"), /src="offscreen\.js"/);
+  assert.match(readFileSync("dist/options.html", "utf8"), /src="options\.js"/);
 });

@@ -7,8 +7,16 @@
   </head>
   <body>
     <header>
-      <h1>Audio Clip Saver</h1>
-      <button id="clearBtn" title="Clear the list for this tab">Clear</button>
+      <div class="brand">
+        <img src="icons/icon-32.png" alt="" width="20" height="20" />
+        <h1>Audio Clip Saver</h1>
+      </div>
+      <div class="headerActions">
+        <button id="optionsBtn" class="iconBtn" title="Settings" aria-label="Settings">
+          &#9881;
+        </button>
+        <button id="clearBtn" title="Clear the list for this tab">Clear</button>
+      </div>
     </header>
     <div id="bulk" style="display: none">
       <label class="pickLabel"><input type="checkbox" id="checkAll" /> Select all</label>
