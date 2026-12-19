@@ -1,0 +1,137 @@
+// Download orchestration (bulk ZIP and single file) without a direct `chrome`
+// dependency: everything is injected so the flows are unit-testable.
+
+import { FETCH_TIMEOUT_MS } from "../shared/constants";
+import type { AudioItem, DownloadOneResponse, DownloadTarget } from "../shared/types";
+import { buildZip, type ZipEntry } from "./zip";
+
+export interface DownloadDeps {
+  getItems(tabId: number): Promise<AudioItem[]>;
+  fetchBytes(tabId: number, item: AudioItem): Promise<Uint8Array>;
+  /** Saves bytes through a blob: URL (never a data: URL, see AGENTS.md). */
+  saveBytes(bytes: Uint8Array, filename: string, mime: string, saveAs: boolean): Promise<void>;
+  /** Downloads a regular http(s) URL directly. */
+  downloadUrl(url: string, filename: string): Promise<void>;
+  progress(tabId: number, text: string, done?: boolean): void;
+  stamp(): string;
+  /** Per-audio fetch timeout; defaults to FETCH_TIMEOUT_MS. */
+  fetchTimeoutMs?: number;
+}
+
+export interface BulkResult {
+  saved: number;
+  failed: string[];
+}
+
+export function entryName(item: AudioItem, n: number): string {
+  return `audio-clip-${item.stamp}-${n}.${item.ext}`;
+}
+
+export function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      reject(new Error(`${label}: timed out after ${ms} ms`));
+    }, ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => {
+    clearTimeout(timer);
+  });
+}
+
+function fetchWithTimeout(tabId: number, item: AudioItem, deps: DownloadDeps): Promise<Uint8Array> {
+  return withTimeout(
+    deps.fetchBytes(tabId, item),
+    deps.fetchTimeoutMs ?? FETCH_TIMEOUT_MS,
+    "fetching audio"
+  );
+}
+
+function errorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
+
+export async function runBulkDownload(
+  tabId: number,
+  targets: DownloadTarget[],
+  deps: DownloadDeps
+): Promise<BulkResult> {
+  const list = await deps.getItems(tabId);
+  const files: ZipEntry[] = [];
+  // A selected audio that is missing from the archive must ALWAYS be reported
+  const failed: string[] = [];
+
+  for (let i = 0; i < targets.length; i++) {
+    const { key, n } = targets[i];
+    deps.progress(tabId, `Fetching ${i + 1}/${targets.length}...`);
+    const item = list.find((it) => it.key === key);
+    if (!item) {
+      // Evicted (MAX_ITEMS_PER_TAB) or cleared since the popup was rendered
+      failed.push(`#${n}`);
+      continue;
+    }
+    try {
+      files.push({ name: entryName(item, n), data: await fetchWithTimeout(tabId, item, deps) });
+    } catch {
+      failed.push(`#${n}`);
+    }
+  }
+
+  if (files.length === 0) {
+    deps.progress(tabId, "Failed: no audio could be fetched (replay the voice messages).", true);
+    return { saved: 0, failed };
+  }
+
+  deps.progress(tabId, "Building the ZIP...");
+  await deps.saveBytes(buildZip(files), `audio-clip-${deps.stamp()}.zip`, "application/zip", true);
+
+  deps.progress(
+    tabId,
+    failed.length
+      ? `${files.length} in the ZIP, failed: ${failed.join(", ")}`
+      : `${files.length} audio file(s) in the ZIP`,
+    true
+  );
+  return { saved: files.length, failed };
+}
+
+/** Runs one bulk download at a time and tells the caller when one is already running. */
+export function createBulkRunner(deps: DownloadDeps) {
+  let running = false;
+  return async function start(tabId: number, targets: DownloadTarget[]): Promise<void> {
+    if (running) {
+      deps.progress(tabId, "A bulk download is already running, please wait.", true);
+      return;
+    }
+    running = true;
+    try {
+      await runBulkDownload(tabId, targets, deps);
+    } catch (err) {
+      deps.progress(tabId, `Error: ${errorMessage(err)}`, true);
+    } finally {
+      running = false;
+    }
+  };
+}
+
+export async function runSingleDownload(
+  tabId: number,
+  target: DownloadTarget,
+  deps: DownloadDeps
+): Promise<DownloadOneResponse> {
+  try {
+    const item = (await deps.getItems(tabId)).find((it) => it.key === target.key);
+    if (!item) return { ok: false, error: "this audio is no longer in the list" };
+
+    const filename = entryName(item, target.n);
+    if (item.source === "net") {
+      await deps.downloadUrl(item.url, filename);
+    } else {
+      const bytes = await fetchWithTimeout(tabId, item, deps);
+      await deps.saveBytes(bytes, filename, item.contentType, false);
+    }
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: errorMessage(err) };
+  }
+}

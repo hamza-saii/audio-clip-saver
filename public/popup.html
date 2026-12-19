@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Audio Clip Saver</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Audio Clip Saver</h1>
+      <button id="clearBtn" title="Clear the list for this tab">Clear</button>
+    </header>
+    <div id="bulk" style="display: none">
+      <label class="pickLabel"><input type="checkbox" id="checkAll" /> Select all</label>
+      <span id="bulkStatus"></span>
+      <button id="dlAllBtn" class="dlBtn">Download all</button>
+    </div>
+    <div id="list"></div>
+    <script src="popup.js"></script>
+  </body>
+</html>

@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as expected
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report! **Never attach real voice messages, screenshots of conversations, or personal data.**
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Messenger
+        2. Play a voice message
+        3. Click "Download all"
+    validations:
+      required: true
+  - type: input
+    id: chrome
+    attributes:
+      label: Chrome version
+      placeholder: "e.g. 131.0.6778.86"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Extension version or commit
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site
+      options:
+        - facebook.com
+        - messenger.com
+        - Both
+  - type: textarea
+    id: logs
+    attributes:
+      label: Console errors
+      description: From the service worker (chrome://extensions → Inspect views) or the popup. Remove any URL or personal data.
+      render: text
