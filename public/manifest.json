@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Audio Clip Saver",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minimum_chrome_version": "116",
   "description": "Captures voice messages and audio tracks played in active tabs for personal archiving (compatible with Facebook and Messenger).",
   "homepage_url": "https://chromewebstore.google.com/detail/audio-clip-saver/bgbemmfneocoffllgooaeloeccbclofl",
@@ -46,15 +46,25 @@
   },
   "content_scripts": [
     {
-      "matches": ["*://*.facebook.com/*", "*://*.messenger.com/*"],
-      "js": ["hook.js"],
+      "matches": [
+        "*://*.facebook.com/*",
+        "*://*.messenger.com/*"
+      ],
+      "js": [
+        "hook.js"
+      ],
       "run_at": "document_start",
       "all_frames": true,
       "world": "MAIN"
     },
     {
-      "matches": ["*://*.facebook.com/*", "*://*.messenger.com/*"],
-      "js": ["bridge.js"],
+      "matches": [
+        "*://*.facebook.com/*",
+        "*://*.messenger.com/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
       "run_at": "document_start",
       "all_frames": true
     }
