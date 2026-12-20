@@ -20,6 +20,8 @@ export const BRIDGE_SOURCE_TAG = "fbas-bridge";
 export const OFFSCREEN_TARGET = "offscreen";
 
 export const OFFSCREEN_PATH = "offscreen.html";
+export const WHATS_NEW_PATH = "whats-new.html";
+export const CONTEXT_MENU_OPEN_PANEL_ID = "acs-open-side-panel";
 // Must be a positive multiple of 3 so base64 chunks have no internal "=" padding.
 export const OFFSCREEN_CHUNK_BYTES = 3 * 1024 * 1024;
 

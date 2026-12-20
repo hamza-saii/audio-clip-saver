@@ -20,6 +20,8 @@ export interface DownloadDeps {
   filenamePrefix?: string;
   /** Optional bulk saveAs toggle; defaults to true. */
   saveAsBulk?: boolean;
+  /** Optional hook invoked after items are successfully saved. */
+  markDownloaded?: (tabId: number, keys: string[]) => Promise<void>;
 }
 
 export interface BulkResult {
@@ -67,6 +69,7 @@ export async function runBulkDownload(
   const prefix = deps.filenamePrefix ?? DEFAULT_FILENAME_PREFIX;
   const list = await deps.getItems(tabId);
   const files: ZipEntry[] = [];
+  const savedKeys: string[] = [];
   // A selected audio that is missing from the archive must ALWAYS be reported
   const failed: string[] = [];
 
@@ -84,6 +87,7 @@ export async function runBulkDownload(
         name: entryName(item, n, prefix),
         data: await fetchWithTimeout(tabId, item, deps),
       });
+      savedKeys.push(key);
     } catch {
       failed.push(`#${n}`);
     }
@@ -101,6 +105,7 @@ export async function runBulkDownload(
     ZIP_MIME,
     deps.saveAsBulk ?? true
   );
+  await markSaved(tabId, savedKeys, deps);
 
   deps.progress(
     tabId,
@@ -110,6 +115,18 @@ export async function runBulkDownload(
     true
   );
   return { saved: files.length, failed };
+}
+
+/**
+ * The "saved" flag is only a display hint: failing to store it must never turn a
+ * completed download into a reported error (the file is on disk).
+ */
+async function markSaved(tabId: number, keys: string[], deps: DownloadDeps): Promise<void> {
+  try {
+    await deps.markDownloaded?.(tabId, keys);
+  } catch {
+    // Ignored on purpose, see above
+  }
 }
 
 /** Runs one bulk download at a time and tells the caller when one is already running. */
@@ -147,6 +164,7 @@ export async function runSingleDownload(
       const bytes = await fetchWithTimeout(tabId, item, deps);
       await deps.saveBytes(bytes, filename, item.contentType, false);
     }
+    await markSaved(tabId, [target.key], deps);
     return { ok: true };
   } catch (err) {
     return { ok: false, error: errorMessage(err) };

@@ -1,6 +1,7 @@
 // Options page: edits extension configuration stored in chrome.storage.sync.
 
 import { applyTheme, DEFAULT_CONFIG, loadConfig, saveConfig } from "../shared/config";
+import { WHATS_NEW_PATH } from "../shared/constants";
 import type { ExtensionConfig, ThemeMode } from "../shared/types";
 
 function getEl(id: string): HTMLElement {
@@ -21,6 +22,7 @@ const fetchTimeoutMsEl = getEl("fetchTimeoutMs") as HTMLInputElement;
 const saveAsBulkEl = getEl("saveAsBulk") as HTMLInputElement;
 const themeEl = getEl("theme") as HTMLSelectElement;
 const resetBtn = getEl("resetBtn") as HTMLButtonElement;
+const whatsNewBtn = getEl("whatsNewBtn") as HTMLButtonElement;
 const saveStatusEl = getEl("saveStatus");
 
 function parseLines(text: string): string[] {
@@ -87,6 +89,10 @@ resetBtn.addEventListener("click", () => {
     populateForm(saved);
     showStatus("Defaults restored.");
   })();
+});
+
+whatsNewBtn.addEventListener("click", () => {
+  void chrome.tabs.create({ url: chrome.runtime.getURL(WHATS_NEW_PATH) });
 });
 
 void (async () => {
