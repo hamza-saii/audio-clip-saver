@@ -2,8 +2,8 @@ name: Release & Deploy
 
 on:
   push:
-    tags:
-      - "v*"
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       publish:
@@ -14,14 +14,38 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
-  release:
+  release-please:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - name: Run release-please
+        id: release
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  deploy:
+    needs: release-please
+    if: |
+      always() && (
+        needs.release-please.outputs.release_created == 'true' ||
+        github.event_name == 'workflow_dispatch'
+      )
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release-please.outputs.tag_name || github.ref }}
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -35,17 +59,13 @@ jobs:
       - name: Run quality checks and build
         run: npm run check
 
-      - name: Read version and verify tag
+      - name: Read and verify version
         id: meta
         run: |
           VERSION=$(node -p "require('./package.json').version")
           MANIFEST_VERSION=$(node -p "require('./dist/manifest.json').version")
           if [ "$VERSION" != "$MANIFEST_VERSION" ]; then
             echo "Version mismatch: package.json ($VERSION) vs manifest.json ($MANIFEST_VERSION)"
-            exit 1
-          fi
-          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
-            echo "Tag (${GITHUB_REF_NAME}) does not match package version (v${VERSION})"
             exit 1
           fi
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
@@ -62,14 +82,14 @@ jobs:
           name: ${{ steps.meta.outputs.zip_name }}
           path: ${{ steps.meta.outputs.zip_name }}
 
-      - name: Create GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Attach ZIP to GitHub Release
+        if: needs.release-please.outputs.release_created == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" "${{ steps.meta.outputs.zip_name }}" \
-            --title "Audio Clip Saver ${GITHUB_REF_NAME}" \
-            --generate-notes
+          gh release upload "${{ needs.release-please.outputs.tag_name }}" \
+            "${{ steps.meta.outputs.zip_name }}" \
+            --clobber
 
       - name: Upload to Chrome Web Store
         env:
