@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "minimum_chrome_version": "116",
   "description": "Captures voice messages and audio tracks played in active tabs for personal archiving (compatible with Facebook and Messenger).",
+  "homepage_url": "https://chromewebstore.google.com/detail/audio-clip-saver/bgbemmfneocoffllgooaeloeccbclofl",
   "permissions": ["webRequest", "downloads", "storage", "tabs", "offscreen"],
   "host_permissions": [
     "*://*.facebook.com/*",

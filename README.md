@@ -9,7 +9,7 @@
 Chrome Manifest V3 extension built with strict **TypeScript** — local-first, privacy-respecting, and able to export large selections into a single ZIP archive without 0-byte download failures.
 
 [![CI](https://github.com/hamza-saii/audio-clip-saver/actions/workflows/ci.yml/badge.svg)](https://github.com/hamza-saii/audio-clip-saver/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-0.1.0-0d9488?style=flat-square)](package.json)
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/bgbemmfneocoffllgooaeloeccbclofl?style=flat-square&logo=googlechrome&logoColor=white&label=Chrome%20Web%20Store&color=0d9488)](https://chromewebstore.google.com/detail/audio-clip-saver/bgbemmfneocoffllgooaeloeccbclofl)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 [![Chrome MV3](<https://img.shields.io/badge/Chrome-116%2B%20(MV3)-4285F4?style=flat-square&logo=googlechrome&logoColor=white>)](public/manifest.json)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white)](tsconfig.json)
@@ -45,6 +45,10 @@ Chrome Manifest V3 extension built with strict **TypeScript** — local-first, p
 ---
 
 ## Installation
+
+### From Chrome Web Store (Recommended)
+
+Install directly from the **[Chrome Web Store](https://chromewebstore.google.com/detail/audio-clip-saver/bgbemmfneocoffllgooaeloeccbclofl)**, then reload any already-open tab (`F5`).
 
 ### From Source (Developer Mode)
 
@@ -215,6 +219,7 @@ Please review [CONTRIBUTING.md](CONTRIBUTING.md) and our [Code of Conduct](CODE_
 If you find **Audio Clip Saver** useful:
 
 - 💖 **Sponsor the project** on [GitHub Sponsors](https://github.com/sponsors/hamza-saii).
+- 🌟 **Leave a review** on the [Chrome Web Store](https://chromewebstore.google.com/detail/audio-clip-saver/bgbemmfneocoffllgooaeloeccbclofl).
 - ⭐ **Star the repository** to help others discover it.
 - 🐛 **Report bugs or suggest features** via [GitHub Issues](https://github.com/hamza-saii/audio-clip-saver/issues).
 - 🔀 **Share a PR** or help improve compatibility and documentation.
