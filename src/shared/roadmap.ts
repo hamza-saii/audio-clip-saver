@@ -1,4 +1,7 @@
 // Single source of truth for the in-extension "What's New & Roadmap" page.
+// Keep it in sync with CHANGELOG.md and ROADMAP.md: CURRENT_RELEASE lists only what
+// the published version contains (tests check its version against package.json);
+// features merged since then go in the "unreleased" group until the next release.
 
 export interface ReleaseEntry {
   version: string;
@@ -8,7 +11,7 @@ export interface ReleaseEntry {
 }
 
 export interface RoadmapGroup {
-  id: "shipped" | "next" | "future";
+  id: "unreleased" | "shipped" | "next" | "future";
   title: string;
   badge: string;
   items: readonly string[];
@@ -22,13 +25,24 @@ export const CURRENT_RELEASE: ReleaseEntry = {
     "Dual capture: network (webRequest) + decrypted in-page audio (Blob / MediaSource).",
     "Offscreen document blob: URL pipeline prevents 0-byte downloads above ~2 MB.",
     "Single-ZIP bulk export (STORE mode) with per-audio timeouts and #n error reporting.",
-    "Persistent Chrome Side Panel, Saved (✓) indicator, duration display, and format/source filters.",
+    "In-popup audio preview, per-tab isolation and live badge counter.",
     "Configurable Options page (allowed sites, exclusions, limits, filename prefix, and dark/light/system theme).",
-    "What's New & Roadmap page plus right-click context menu shortcut.",
   ],
 };
 
 export const ROADMAP_GROUPS: readonly RoadmapGroup[] = [
+  {
+    id: "unreleased",
+    title: "Coming in the Next Release",
+    badge: "Unreleased",
+    items: [
+      "Chrome Side Panel that stays open and follows the active tab",
+      "Already-downloaded badge (✓ Saved) & clip duration display",
+      "Format & source filter bar in popup and side panel",
+      "Right-click context menu shortcut to open the side panel",
+      "What's New & Roadmap page",
+    ],
+  },
   {
     id: "shipped",
     title: "Deployed & Ready",
@@ -38,12 +52,8 @@ export const ROADMAP_GROUPS: readonly RoadmapGroup[] = [
       "Large download fix via reference-counted offscreen blob: URLs",
       "Single-ZIP bulk export with one Save as dialog",
       "In-popup audio preview & per-tab isolation with live badge",
-      "Chrome Side Panel that stays open while scrolling",
-      "Already-downloaded badge (✓ Saved) & clip duration display",
-      "Format & source filter bar in popup and side panel",
       "Options page synced with chrome.storage.sync",
       "Generic teal waveform icons & neutral theme",
-      "Right-click context menu shortcut",
       "Chrome Web Store publication & GitHub Actions CI/release workflows",
     ],
   },

@@ -241,3 +241,45 @@ test("single download: errors and missing audios are returned, never thrown", as
   assert.equal(res.ok, false);
   assert.match(!res.ok ? res.error : "", /timed out/);
 });
+
+// "✓ Saved" flag: set only for audios really saved, and never turns a saved file into an error.
+
+function recordMarks(deps: DownloadDeps) {
+  const marks: { tabId: number; keys: string[] }[] = [];
+  deps.markDownloaded = async (tabId, keys) => {
+    marks.push({ tabId, keys });
+  };
+  return marks;
+}
+
+test("bulk: only the audios put in the saved ZIP are marked as saved", async () => {
+  const { deps } = makeDeps({ fail: ["https://x.fbcdn.net/b"] });
+  const marks = recordMarks(deps);
+  await runBulkDownload(4, allTargets(), deps);
+  assert.deepEqual(marks, [{ tabId: 4, keys: ["page:0:c", "page:0:a"] }]);
+});
+
+test("bulk: nothing is marked when the ZIP download is interrupted", async () => {
+  const { deps } = makeDeps();
+  const marks = recordMarks(deps);
+  deps.saveBytes = () => Promise.reject(new Error("download cancelled"));
+  await assert.rejects(runBulkDownload(4, allTargets(), deps), /download cancelled/);
+  assert.deepEqual(marks, []);
+});
+
+test("single: marked after success, not after a failure", async () => {
+  const { deps } = makeDeps({ fail: ["page:0:a"] });
+  const marks = recordMarks(deps);
+  assert.deepEqual(await runSingleDownload(4, { key: "page:0:c", n: 3 }, deps), { ok: true });
+  assert.equal((await runSingleDownload(4, { key: "page:0:a", n: 1 }, deps)).ok, false);
+  assert.deepEqual(marks, [{ tabId: 4, keys: ["page:0:c"] }]);
+});
+
+test("a failure to store the saved flag never reports a saved file as an error", async () => {
+  const { deps, progress } = makeDeps();
+  deps.markDownloaded = () => Promise.reject(new Error("storage full"));
+  assert.deepEqual(await runSingleDownload(1, { key: "page:0:c", n: 3 }, deps), { ok: true });
+  const res = await runBulkDownload(1, allTargets(), deps);
+  assert.deepEqual(res, { saved: 3, failed: [] });
+  assert.match(progress.at(-1)!.text, /3 audio file\(s\)/);
+});

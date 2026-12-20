@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - **What's New & Roadmap page** inside the extension (`whats-new.html`) listing highlights, shipped features, and upcoming TODO items.
-- **Persistent Side Panel** (`chrome.sidePanel`) so the clip list stays open while scrolling through conversations.
+- **Persistent Side Panel** (`chrome.sidePanel`) so the clip list stays open while scrolling through conversations; it follows the active tab of its window.
 - **Saved/downloaded badge (`✓ Saved`)** to mark clips already exported in the current tab session.
 - **Format & source filter bar** in the popup and side panel (`All`, extensions like `M4A` / `MP3` / `OGG`, and source `page` / `network` / `video`).
 - **Clip duration display** (`0:18`, `1:24`) once an audio preview loads.

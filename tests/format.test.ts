@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { formatDuration, matchesClipFilter, uniqueExtensions } from "../src/shared/format";
+import { CURRENT_RELEASE, ROADMAP_GROUPS } from "../src/shared/roadmap";
 import type { AudioItem } from "../src/shared/types";
 
 const ITEMS: AudioItem[] = [
@@ -61,4 +63,12 @@ test("matchesClipFilter filters by extension and source", () => {
 
 test("uniqueExtensions returns sorted unique lowercase extensions", () => {
   assert.deepEqual(uniqueExtensions(ITEMS), ["m4a", "mp3"]);
+});
+
+test("What's New page: the current release is the version in package.json", () => {
+  // Bug: features not yet published were presented as part of the latest release
+  const pkg = JSON.parse(readFileSync("package.json", "utf8")) as { version: string };
+  assert.equal(CURRENT_RELEASE.version, pkg.version);
+  const unreleased = ROADMAP_GROUPS.find((group) => group.id === "unreleased");
+  assert.ok(unreleased, "unreleased features need their own group");
 });

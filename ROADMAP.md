@@ -13,10 +13,10 @@ Planned improvements for **Audio Clip Saver**, organized by priority. Have an id
 - [x] Generic teal waveform icons & neutral theme (dark / light / system)
 - [x] Published on the Chrome Web Store + automated CI/release workflows
 
-## In Progress (Quick Wins)
+## Unreleased (merged, coming in the next version)
 
 - [x] Built-in **What's New & Roadmap** page inside the extension
-- [x] **Chrome Side Panel** (`chrome.sidePanel`) that stays open while scrolling
+- [x] **Chrome Side Panel** (`chrome.sidePanel`) that stays open and follows the active tab
 - [x] **Already-downloaded indicator (`✓ Saved`)** per clip
 - [x] **Format & source filter bar** in the popup / side panel
 - [x] **Clip duration display** (`0:18`, `1:24`) once preview loads

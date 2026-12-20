@@ -34,7 +34,7 @@ body {
     system-ui,
     -apple-system,
     sans-serif;
-  min-width: 350px;
+  width: 350px;
   margin: 0;
   padding: 12px;
   background: var(--bg);
@@ -140,6 +140,17 @@ button {
   color: var(--warn);
   font-size: 11px;
   margin-top: 4px;
+}
+
+/* Side panel (sidepanel.html): follows the panel width chosen by the user */
+body[data-view="panel"] {
+  width: auto;
+}
+
+.notice {
+  margin-bottom: 10px;
+  color: var(--warn);
+  font-size: 12px;
 }
 
 .filters {

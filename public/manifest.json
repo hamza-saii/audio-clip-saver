@@ -42,7 +42,7 @@
     "open_in_tab": true
   },
   "side_panel": {
-    "default_path": "popup.html"
+    "default_path": "sidepanel.html"
   },
   "content_scripts": [
     {

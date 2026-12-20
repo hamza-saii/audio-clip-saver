@@ -105,7 +105,7 @@ export async function runBulkDownload(
     ZIP_MIME,
     deps.saveAsBulk ?? true
   );
-  await deps.markDownloaded?.(tabId, savedKeys);
+  await markSaved(tabId, savedKeys, deps);
 
   deps.progress(
     tabId,
@@ -115,6 +115,18 @@ export async function runBulkDownload(
     true
   );
   return { saved: files.length, failed };
+}
+
+/**
+ * The "saved" flag is only a display hint: failing to store it must never turn a
+ * completed download into a reported error (the file is on disk).
+ */
+async function markSaved(tabId: number, keys: string[], deps: DownloadDeps): Promise<void> {
+  try {
+    await deps.markDownloaded?.(tabId, keys);
+  } catch {
+    // Ignored on purpose, see above
+  }
 }
 
 /** Runs one bulk download at a time and tells the caller when one is already running. */
@@ -152,7 +164,7 @@ export async function runSingleDownload(
       const bytes = await fetchWithTimeout(tabId, item, deps);
       await deps.saveBytes(bytes, filename, item.contentType, false);
     }
-    await deps.markDownloaded?.(tabId, [target.key]);
+    await markSaved(tabId, [target.key], deps);
     return { ok: true };
   } catch (err) {
     return { ok: false, error: errorMessage(err) };

@@ -126,6 +126,11 @@ body {
   color: var(--accent-text);
 }
 
+.unreleasedBadge {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
 .shippedBadge {
   background: var(--shipped-soft);
   color: var(--shipped-text);
