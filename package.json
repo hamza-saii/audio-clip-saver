@@ -2,6 +2,14 @@
   "name": "audio-clip-saver",
   "version": "0.1.0",
   "description": "Chrome extension (Manifest V3) to capture and archive voice messages and audio tracks played on Facebook / Messenger.",
+  "homepage": "https://chromewebstore.google.com/detail/audio-clip-saver/bgbemmfneocoffllgooaeloeccbclofl",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hamza-saii/audio-clip-saver.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hamza-saii/audio-clip-saver/issues"
+  },
   "private": true,
   "type": "module",
   "scripts": {
