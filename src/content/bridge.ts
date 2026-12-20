@@ -1,31 +1,34 @@
 // Isolated-world content script: relays messages between hook.ts (page) and the extension.
 
-import { BRIDGE_SOURCE_TAG, HOOK_SOURCE_TAG, MSG_TYPE } from "../shared/constants";
+import { BRIDGE_SOURCE_TAG, MSG_TYPE } from "../shared/constants";
 import type {
   BridgeGetPostMessage,
   GetDataMessage,
   GetDataResponse,
-  HookPostMessage,
   PageAudioMessage,
 } from "../shared/types";
+import { parseHookMessage } from "./bridge-protocol";
 
 const pending = new Map<string, (response: GetDataResponse) => void>();
 let reqCounter = 0;
 
+// Messages from the page are untrusted (any page script can post them): validated first
 window.addEventListener("message", (e: MessageEvent<unknown>) => {
-  const msg = e.data as Partial<HookPostMessage> | null;
-  if (e.source !== window || msg?.source !== HOOK_SOURCE_TAG) return;
+  if (e.source !== window) return;
+  const msg = parseHookMessage(e.data);
+  if (!msg) return;
 
-  if (msg.type === "found" && msg.item) {
+  if (msg.kind === "found") {
     const outgoing: PageAudioMessage = { type: MSG_TYPE.PAGE_AUDIO, item: msg.item };
     chrome.runtime.sendMessage(outgoing).catch(() => {});
-  } else if (msg.type === "data" && msg.reqId) {
-    const cb = pending.get(msg.reqId);
-    if (cb) {
-      pending.delete(msg.reqId);
-      cb(msg.error ? { error: msg.error } : { dataUrl: msg.dataUrl ?? "" });
-    }
+    return;
   }
+
+  // Only answers to a request made by this bridge: an unknown reqId is ignored
+  if (!pending.has(msg.reqId)) return;
+  const cb = pending.get(msg.reqId);
+  pending.delete(msg.reqId);
+  if (typeof cb === "function") cb(msg.response);
 });
 
 chrome.runtime.onMessage.addListener(

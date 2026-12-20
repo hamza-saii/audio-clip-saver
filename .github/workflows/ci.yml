@@ -6,6 +6,10 @@ on:
   pull_request:
     branches: [main]
 
+# Read-only token: CI only checks out and builds (CodeQL: workflow without permissions)
+permissions:
+  contents: read
+
 jobs:
   quality:
     runs-on: ubuntu-latest

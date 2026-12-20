@@ -3,3 +3,8 @@ dist/
 node_modules/
 package-lock.json
 
+
+# Rewritten by release-please at each release (JSON.stringify style, blank lines):
+# formatting them would fail `format:check` on every release pull request
+CHANGELOG.md
+public/manifest.json
