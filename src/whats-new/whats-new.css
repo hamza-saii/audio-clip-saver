@@ -187,11 +187,13 @@ body {
   color: var(--muted);
 }
 
+.muted a,
 .pageFooter a {
   color: var(--accent-text);
   text-decoration: none;
 }
 
+.muted a:hover,
 .pageFooter a:hover {
   text-decoration: underline;
 }

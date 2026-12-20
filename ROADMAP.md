@@ -13,7 +13,7 @@ Planned improvements for **Audio Clip Saver**, organized by priority. Have an id
 - [x] Generic teal waveform icons & neutral theme (dark / light / system)
 - [x] Published on the Chrome Web Store + automated CI/release workflows
 
-## Unreleased (merged, coming in the next version)
+## Shipped in v0.2.0
 
 - [x] Built-in **What's New & Roadmap** page inside the extension
 - [x] **Chrome Side Panel** (`chrome.sidePanel`) that stays open and follows the active tab
