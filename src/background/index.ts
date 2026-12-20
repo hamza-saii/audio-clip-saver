@@ -5,10 +5,12 @@ import { DEFAULT_CONFIG, loadConfig, matchesAllowedHosts, sanitizeConfig } from 
 import {
   BADGE_COLOR,
   CONFIG_STORAGE_KEY,
+  CONTEXT_MENU_OPEN_PANEL_ID,
   DEFAULT_AUDIO_EXTENSION,
   DEFAULT_AUDIO_MIME,
   MONITORED_URL_PATTERNS,
   MSG_TYPE,
+  PRODUCT_NAME,
   storageKeyForTab,
 } from "../shared/constants";
 import type {
@@ -149,6 +151,44 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage | undefined, sender) =
   });
 });
 
+function markItemsDownloaded(tabId: number, keys: string[]): Promise<void> {
+  if (keys.length === 0) return Promise.resolve();
+  const keySet = new Set(keys);
+  return enqueue(async () => {
+    const storageKey = storageKeyForTab(tabId);
+    const list = await getTabItems(tabId);
+    let changed = false;
+    for (const item of list) {
+      if (keySet.has(item.key) && !item.downloaded) {
+        item.downloaded = true;
+        changed = true;
+      }
+    }
+    if (changed) {
+      await chrome.storage.session.set({ [storageKey]: list });
+    }
+  });
+}
+
+function registerContextMenu(): void {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({
+      id: CONTEXT_MENU_OPEN_PANEL_ID,
+      title: `Open ${PRODUCT_NAME} panel`,
+      contexts: ["page", "audio", "video"],
+    });
+  });
+}
+
+chrome.runtime.onInstalled.addListener(() => {
+  registerContextMenu();
+});
+
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (info.menuItemId !== CONTEXT_MENU_OPEN_PANEL_ID || tab?.windowId === undefined) return;
+  void chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+});
+
 chrome.tabs.onRemoved.addListener((tabId) => {
   void chrome.storage.session.remove(storageKeyForTab(tabId));
 });
@@ -201,6 +241,7 @@ function buildDownloadDeps(): DownloadDeps {
     fetchTimeoutMs: currentConfig.fetchTimeoutMs,
     filenamePrefix: currentConfig.filenamePrefix,
     saveAsBulk: currentConfig.saveAsBulk,
+    markDownloaded: markItemsDownloaded,
   };
 }
 

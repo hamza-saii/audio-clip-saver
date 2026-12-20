@@ -1,16 +1,20 @@
-// Verifies that the build outputs a coherent extension (offscreen, options, and icons included).
+// Verifies that the build outputs a coherent extension (offscreen, options, whats-new, side panel, and icons included).
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-test("build: manifest, offscreen, options, and icons exist in dist/", () => {
+test("build: manifest, offscreen, options, whats-new, and icons exist in dist/", () => {
   execFileSync(process.execPath, ["scripts/build.mjs"], { stdio: "pipe" });
   const manifest = JSON.parse(readFileSync("dist/manifest.json", "utf8"));
   assert.ok(manifest.permissions.includes("offscreen"), "missing offscreen permission");
   assert.ok(manifest.permissions.includes("downloads"));
+  assert.ok(manifest.permissions.includes("sidePanel"), "missing sidePanel permission");
+  assert.ok(manifest.permissions.includes("contextMenus"), "missing contextMenus permission");
   assert.equal(manifest.options_ui?.page, "options.html");
+  // The panel needs its own page: popup.js hides "Open in side panel" there (data-view)
+  assert.equal(manifest.side_panel?.default_path, "sidepanel.html");
   // chrome.runtime.getContexts (offscreen-client.ts) only exists from Chrome 116
   assert.ok(
     Number(manifest.minimum_chrome_version) >= 116,
@@ -24,6 +28,10 @@ test("build: manifest, offscreen, options, and icons exist in dist/", () => {
     "options.js",
     "options.html",
     "options.css",
+    "sidepanel.html",
+    "whats-new.js",
+    "whats-new.html",
+    "whats-new.css",
     "offscreen.html",
     "offscreen.js",
     "hook.js",
@@ -37,4 +45,10 @@ test("build: manifest, offscreen, options, and icons exist in dist/", () => {
   }
   assert.match(readFileSync("dist/offscreen.html", "utf8"), /src="offscreen\.js"/);
   assert.match(readFileSync("dist/options.html", "utf8"), /src="options\.js"/);
+  assert.match(readFileSync("dist/whats-new.html", "utf8"), /src="whats-new\.js"/);
+
+  const panel = readFileSync("dist/sidepanel.html", "utf8");
+  assert.match(panel, /<body data-view="panel">/);
+  assert.match(panel, /src="popup\.js"/);
+  assert.doesNotMatch(readFileSync("dist/popup.html", "utf8"), /data-view/);
 });

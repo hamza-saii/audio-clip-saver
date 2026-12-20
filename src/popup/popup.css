@@ -10,6 +10,8 @@
   --btn-secondary: #374151;
   --btn-secondary-hover: #4b5563;
   --warn: #f59e0b;
+  --saved-soft: rgba(16, 185, 129, 0.16);
+  --saved-text: #6ee7b7;
 }
 
 :root[data-theme="light"] {
@@ -23,6 +25,8 @@
   --btn-secondary: #e5e7eb;
   --btn-secondary-hover: #d1d5db;
   --warn: #b45309;
+  --saved-soft: rgba(16, 185, 129, 0.14);
+  --saved-text: #047857;
 }
 
 body {
@@ -136,6 +140,45 @@ button {
   color: var(--warn);
   font-size: 11px;
   margin-top: 4px;
+}
+
+/* Side panel (sidepanel.html): follows the panel width chosen by the user */
+body[data-view="panel"] {
+  width: auto;
+}
+
+.notice {
+  margin-bottom: 10px;
+  color: var(--warn);
+  font-size: 12px;
+}
+
+.filters {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.filters select {
+  flex: 1;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+}
+
+.savedBadge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: var(--saved-soft);
+  color: var(--saved-text);
+  font-size: 10px;
+  font-weight: 700;
+  vertical-align: middle;
 }
 
 #bulk {

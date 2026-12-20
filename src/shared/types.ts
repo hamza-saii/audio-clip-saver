@@ -49,6 +49,7 @@ interface BaseAudioItem {
   size: number;
   time: string;
   stamp: string;
+  downloaded?: boolean;
 }
 
 export interface NetAudioItem extends BaseAudioItem {

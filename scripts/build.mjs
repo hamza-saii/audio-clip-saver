@@ -1,4 +1,4 @@
-import { cp, mkdir, rm } from "node:fs/promises";
+import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import * as esbuild from "esbuild";
 
@@ -12,18 +12,31 @@ const entryPoints = [
   { in: "src/content/bridge.ts", out: "bridge" },
   { in: "src/popup/popup.ts", out: "popup" },
   { in: "src/options/options.ts", out: "options" },
+  { in: "src/whats-new/whats-new.ts", out: "whats-new" },
   { in: "src/offscreen/offscreen.ts", out: "offscreen" },
 ];
+
+// The side panel runs popup.js too, but must know it is the panel (its "Open in side
+// panel" button would close it): sidepanel.html is popup.html with <body data-view="panel">.
+async function writeSidePanelHtml() {
+  const html = await readFile(resolve(rootDir, "public/popup.html"), "utf8");
+  if (!html.includes("<body>")) throw new Error("public/popup.html: <body> tag not found");
+  const panelHtml = html.replace("<body>", '<body data-view="panel">');
+  await writeFile(resolve(outDir, "sidepanel.html"), panelHtml);
+}
 
 async function copyStaticAssets() {
   await mkdir(outDir, { recursive: true });
   await cp(resolve(rootDir, "public/manifest.json"), resolve(outDir, "manifest.json"));
   await cp(resolve(rootDir, "public/popup.html"), resolve(outDir, "popup.html"));
   await cp(resolve(rootDir, "public/options.html"), resolve(outDir, "options.html"));
+  await writeSidePanelHtml();
+  await cp(resolve(rootDir, "public/whats-new.html"), resolve(outDir, "whats-new.html"));
   await cp(resolve(rootDir, "public/offscreen.html"), resolve(outDir, "offscreen.html"));
   await cp(resolve(rootDir, "public/icons"), resolve(outDir, "icons"), { recursive: true });
   await cp(resolve(rootDir, "src/popup/popup.css"), resolve(outDir, "popup.css"));
   await cp(resolve(rootDir, "src/options/options.css"), resolve(outDir, "options.css"));
+  await cp(resolve(rootDir, "src/whats-new/whats-new.css"), resolve(outDir, "whats-new.css"));
 }
 
 async function main() {
