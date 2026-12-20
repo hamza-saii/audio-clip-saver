@@ -1,0 +1,192 @@
+:root,
+:root[data-theme="dark"] {
+  --bg: #111827;
+  --surface: #1f2937;
+  --border: #374151;
+  --text: #f3f4f6;
+  --muted: #9ca3af;
+  --accent: #0d9488;
+  --accent-soft: rgba(13, 148, 136, 0.16);
+  --accent-text: #5eead4;
+  --shipped-soft: rgba(16, 185, 129, 0.16);
+  --shipped-text: #6ee7b7;
+  --planned-soft: rgba(59, 130, 246, 0.16);
+  --planned-text: #93c5fd;
+  --future-soft: rgba(245, 158, 11, 0.16);
+  --future-text: #fcd34d;
+  --btn-secondary: #374151;
+  --btn-secondary-hover: #4b5563;
+}
+
+:root[data-theme="light"] {
+  --bg: #f3f4f6;
+  --surface: #ffffff;
+  --border: #d1d5db;
+  --text: #111827;
+  --muted: #6b7280;
+  --accent: #0d9488;
+  --accent-soft: rgba(13, 148, 136, 0.12);
+  --accent-text: #0f766e;
+  --shipped-soft: rgba(16, 185, 129, 0.14);
+  --shipped-text: #047857;
+  --planned-soft: rgba(59, 130, 246, 0.14);
+  --planned-text: #1d4ed8;
+  --future-soft: rgba(245, 158, 11, 0.14);
+  --future-text: #b45309;
+  --btn-secondary: #e5e7eb;
+  --btn-secondary-hover: #d1d5db;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    sans-serif;
+  margin: 0;
+  padding: 28px 16px 48px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.container {
+  max-width: 780px;
+  margin: 0 auto;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.titleBlock {
+  flex: 1;
+}
+
+.pageHeader h1 {
+  margin: 0;
+  font-size: 22px;
+}
+
+.subtitle {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+
+.heroCard {
+  border-color: var(--accent);
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.muted {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.accentBadge {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+
+.shippedBadge {
+  background: var(--shipped-soft);
+  color: var(--shipped-text);
+}
+
+.nextBadge {
+  background: var(--planned-soft);
+  color: var(--planned-text);
+}
+
+.futureBadge {
+  background: var(--future-soft);
+  color: var(--future-text);
+}
+
+.featureList {
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+
+.featureList li {
+  margin-bottom: 6px;
+}
+
+.roadmapGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.secondaryBtn {
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  background: var(--btn-secondary);
+  color: var(--text);
+}
+
+.secondaryBtn:hover {
+  background: var(--btn-secondary-hover);
+}
+
+.pageFooter {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pageFooter a {
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.pageFooter a:hover {
+  text-decoration: underline;
+}

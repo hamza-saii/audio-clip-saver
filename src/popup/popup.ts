@@ -1,7 +1,19 @@
-// Popup UI: lists audio tracks detected on the active tab with preview and download actions.
+// Popup & Side Panel UI: lists audio tracks detected on the active tab with
+// filtering, duration display, saved badges, preview, and download actions.
 
 import { applyTheme, loadConfig, sanitizeConfig } from "../shared/config";
-import { CONFIG_STORAGE_KEY, MSG_TYPE, storageKeyForTab } from "../shared/constants";
+import {
+  CONFIG_STORAGE_KEY,
+  MSG_TYPE,
+  storageKeyForTab,
+  WHATS_NEW_PATH,
+} from "../shared/constants";
+import {
+  formatDuration,
+  matchesClipFilter,
+  uniqueExtensions,
+  type SourceFilter,
+} from "../shared/format";
 import type {
   AudioItem,
   BulkDownloadMessage,
@@ -25,15 +37,21 @@ function getRequiredElement(id: string): HTMLElement {
 }
 
 const listEl = getRequiredElement("list") as HTMLDivElement;
+const filtersEl = getRequiredElement("filters") as HTMLDivElement;
+const extFilterEl = getRequiredElement("extFilter") as HTMLSelectElement;
+const sourceFilterEl = getRequiredElement("sourceFilter") as HTMLSelectElement;
 const bulkEl = getRequiredElement("bulk") as HTMLDivElement;
 const checkAll = getRequiredElement("checkAll") as HTMLInputElement;
 const dlAllBtn = getRequiredElement("dlAllBtn") as HTMLButtonElement;
 const bulkStatus = getRequiredElement("bulkStatus");
 const clearBtn = getRequiredElement("clearBtn") as HTMLButtonElement;
 const optionsBtn = getRequiredElement("optionsBtn") as HTMLButtonElement;
+const sidePanelBtn = getRequiredElement("sidePanelBtn") as HTMLButtonElement;
+const whatsNewBtn = getRequiredElement("whatsNewBtn") as HTMLButtonElement;
 
 let entries: EntryRef[] = [];
-// Tab shown by this popup: progress messages for other tabs are ignored
+let allItems: AudioItem[] = [];
+// Tab shown by this view: progress messages for other tabs are ignored
 let shownTabId: number | null = null;
 
 function formatSize(bytes: number): string {
@@ -42,9 +60,13 @@ function formatSize(bytes: number): string {
   return ` · ${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-async function getActiveTabId(): Promise<number | null> {
+async function getActiveTab(): Promise<chrome.tabs.Tab | null> {
   const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tabs[0]?.id ?? null;
+  return tabs[0] ?? null;
+}
+
+async function getActiveTabId(): Promise<number | null> {
+  return (await getActiveTab())?.id ?? null;
 }
 
 function updateBulk(): void {
@@ -55,22 +77,42 @@ function updateBulk(): void {
     selectedCount > 0 ? `Download (${selectedCount})` : `Download all (${entries.length})`;
 }
 
-async function render(): Promise<void> {
-  const tabId = await getActiveTabId();
-  if (tabId === null) {
-    bulkEl.style.display = "none";
-    listEl.innerHTML = '<div class="empty">No active tab.</div>';
-    return;
+function syncExtOptions(items: readonly AudioItem[]): void {
+  const currentValue = extFilterEl.value;
+  const exts = uniqueExtensions(items);
+  extFilterEl.innerHTML = "";
+
+  const allOption = document.createElement("option");
+  allOption.value = "all";
+  allOption.textContent = "All formats";
+  extFilterEl.appendChild(allOption);
+
+  for (const ext of exts) {
+    const opt = document.createElement("option");
+    opt.value = ext;
+    opt.textContent = ext.toUpperCase();
+    extFilterEl.appendChild(opt);
   }
 
-  shownTabId = tabId;
-  const key = storageKeyForTab(tabId);
-  const data = await chrome.storage.session.get(key);
-  const raw: unknown = data[key];
-  const items: AudioItem[] = Array.isArray(raw) ? (raw as AudioItem[]) : [];
+  extFilterEl.value = exts.includes(currentValue) ? currentValue : "all";
+}
 
-  if (items.length === 0) {
+function markSavedBadge(metaLabel: HTMLElement): void {
+  if (metaLabel.querySelector(".savedBadge")) return;
+  const badge = document.createElement("span");
+  badge.className = "savedBadge";
+  badge.textContent = "✓ Saved";
+  metaLabel.appendChild(badge);
+}
+
+function renderList(): void {
+  if (shownTabId === null) return;
+  const currentTabId = shownTabId;
+
+  if (allItems.length === 0) {
+    filtersEl.style.display = "none";
     bulkEl.style.display = "none";
+    entries = [];
     listEl.innerHTML =
       '<div class="empty">No audio detected on this tab.<br><br>' +
       "Play a voice message on Facebook or Messenger: it will appear here automatically.<br><br>" +
@@ -78,12 +120,34 @@ async function render(): Promise<void> {
     return;
   }
 
-  listEl.innerHTML = "";
-  bulkEl.style.display = "flex";
-  entries = [];
-  const currentTabId = tabId;
+  filtersEl.style.display = "flex";
+  syncExtOptions(allItems);
 
-  items.forEach((item, idx) => {
+  const filter = {
+    ext: extFilterEl.value,
+    source: sourceFilterEl.value as SourceFilter,
+  };
+
+  // Preserve original #n numbering across filters so downloads report the right index
+  const visible = allItems
+    .map((item, idx) => ({ item, n: allItems.length - idx }))
+    .filter(({ item }) => matchesClipFilter(item, filter));
+
+  listEl.innerHTML = "";
+  entries = [];
+
+  if (visible.length === 0) {
+    bulkEl.style.display = "none";
+    const empty = document.createElement("div");
+    empty.className = "empty";
+    empty.textContent = "No audio matches the selected filters.";
+    listEl.appendChild(empty);
+    return;
+  }
+
+  bulkEl.style.display = "flex";
+
+  for (const { item, n } of visible) {
     const card = document.createElement("div");
     card.className = "item";
 
@@ -91,15 +155,24 @@ async function render(): Promise<void> {
     meta.className = "meta";
 
     const origin = item.source === "page" ? (item.via === "mse" ? "video" : "page") : "network";
+    const baseText = `#${n} · ${item.time} · ${item.ext.toUpperCase()}${formatSize(item.size)} · ${origin}`;
     const info = document.createElement("span");
-    info.textContent = `#${items.length - idx} · ${item.time} · ${item.ext.toUpperCase()}${formatSize(item.size)} · ${origin}`;
+    info.textContent = baseText;
+    if (item.downloaded) markSavedBadge(info);
 
     const status = document.createElement("div");
     status.className = "status";
 
     const audio = document.createElement("audio");
     audio.controls = true;
-    audio.preload = "none";
+    audio.preload = "metadata";
+    audio.addEventListener("loadedmetadata", () => {
+      const formatted = formatDuration(audio.duration);
+      if (!formatted) return;
+      const hadSaved = Boolean(info.querySelector(".savedBadge"));
+      info.textContent = `${baseText} · ${formatted}`;
+      if (hadSaved) markSavedBadge(info);
+    });
 
     // Page items live inside the tab; fetch their data on demand
     let cachedUrl: string | null = item.source === "page" ? null : item.url;
@@ -128,8 +201,6 @@ async function render(): Promise<void> {
       return cachedUrl;
     }
 
-    const n = items.length - idx;
-
     // Done by the service worker: never pass a data: URL to chrome.downloads (0-byte
     // files above ~2 MB), and the popup may close while the download runs.
     async function download(): Promise<void> {
@@ -145,9 +216,13 @@ async function render(): Promise<void> {
           ok: false as const,
           error: err instanceof Error ? err.message : String(err),
         }));
-      status.textContent = res?.ok
-        ? ""
-        : `Error: ${res?.error ?? "no response"} — replay the voice message.`;
+      if (res?.ok) {
+        item.downloaded = true;
+        markSavedBadge(info);
+        status.textContent = "";
+      } else {
+        status.textContent = `Error: ${res?.error ?? "no response"} — replay the voice message.`;
+      }
     }
 
     const dlBtn = document.createElement("button");
@@ -193,10 +268,32 @@ async function render(): Promise<void> {
 
     card.appendChild(status);
     listEl.appendChild(card);
-  });
+  }
 
   updateBulk();
 }
+
+async function render(): Promise<void> {
+  const tabId = await getActiveTabId();
+  if (tabId === null) {
+    shownTabId = null;
+    allItems = [];
+    filtersEl.style.display = "none";
+    bulkEl.style.display = "none";
+    listEl.innerHTML = '<div class="empty">No active tab.</div>';
+    return;
+  }
+
+  shownTabId = tabId;
+  const key = storageKeyForTab(tabId);
+  const data = await chrome.storage.session.get(key);
+  const raw: unknown = data[key];
+  allItems = Array.isArray(raw) ? (raw as AudioItem[]) : [];
+  renderList();
+}
+
+extFilterEl.addEventListener("change", renderList);
+sourceFilterEl.addEventListener("change", renderList);
 
 checkAll.addEventListener("change", () => {
   entries.forEach((entry) => {
@@ -226,12 +323,38 @@ dlAllBtn.addEventListener("click", () => {
 chrome.runtime.onMessage.addListener((msg: RuntimeMessage | undefined) => {
   if (msg?.type !== MSG_TYPE.BULK_PROGRESS || msg.tabId !== shownTabId) return;
   bulkStatus.textContent = msg.text;
-  if (msg.done) dlAllBtn.disabled = false;
+  if (msg.done) {
+    dlAllBtn.disabled = false;
+    void render();
+  }
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== "sync" || !(CONFIG_STORAGE_KEY in changes)) return;
-  applyTheme(sanitizeConfig(changes[CONFIG_STORAGE_KEY].newValue).theme);
+  if (areaName === "sync" && CONFIG_STORAGE_KEY in changes) {
+    applyTheme(sanitizeConfig(changes[CONFIG_STORAGE_KEY].newValue).theme);
+    return;
+  }
+  if (areaName === "session" && shownTabId !== null) {
+    const key = storageKeyForTab(shownTabId);
+    if (key in changes) {
+      const next: unknown = changes[key].newValue;
+      allItems = Array.isArray(next) ? (next as AudioItem[]) : [];
+      renderList();
+    }
+  }
+});
+
+sidePanelBtn.addEventListener("click", () => {
+  void (async () => {
+    const tab = await getActiveTab();
+    if (tab?.windowId === undefined) return;
+    await chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
+    window.close();
+  })();
+});
+
+whatsNewBtn.addEventListener("click", () => {
+  void chrome.tabs.create({ url: chrome.runtime.getURL(WHATS_NEW_PATH) });
 });
 
 optionsBtn.addEventListener("click", () => {

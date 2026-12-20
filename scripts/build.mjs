@@ -12,6 +12,7 @@ const entryPoints = [
   { in: "src/content/bridge.ts", out: "bridge" },
   { in: "src/popup/popup.ts", out: "popup" },
   { in: "src/options/options.ts", out: "options" },
+  { in: "src/whats-new/whats-new.ts", out: "whats-new" },
   { in: "src/offscreen/offscreen.ts", out: "offscreen" },
 ];
 
@@ -20,10 +21,12 @@ async function copyStaticAssets() {
   await cp(resolve(rootDir, "public/manifest.json"), resolve(outDir, "manifest.json"));
   await cp(resolve(rootDir, "public/popup.html"), resolve(outDir, "popup.html"));
   await cp(resolve(rootDir, "public/options.html"), resolve(outDir, "options.html"));
+  await cp(resolve(rootDir, "public/whats-new.html"), resolve(outDir, "whats-new.html"));
   await cp(resolve(rootDir, "public/offscreen.html"), resolve(outDir, "offscreen.html"));
   await cp(resolve(rootDir, "public/icons"), resolve(outDir, "icons"), { recursive: true });
   await cp(resolve(rootDir, "src/popup/popup.css"), resolve(outDir, "popup.css"));
   await cp(resolve(rootDir, "src/options/options.css"), resolve(outDir, "options.css"));
+  await cp(resolve(rootDir, "src/whats-new/whats-new.css"), resolve(outDir, "whats-new.css"));
 }
 
 async function main() {

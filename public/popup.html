@@ -12,12 +12,39 @@
         <h1>Audio Clip Saver</h1>
       </div>
       <div class="headerActions">
+        <button
+          id="sidePanelBtn"
+          class="iconBtn"
+          title="Open in side panel"
+          aria-label="Open in side panel"
+        >
+          &#9703;
+        </button>
+        <button
+          id="whatsNewBtn"
+          class="iconBtn"
+          title="What's New &amp; Roadmap"
+          aria-label="What's New and Roadmap"
+        >
+          &#10022;
+        </button>
         <button id="optionsBtn" class="iconBtn" title="Settings" aria-label="Settings">
           &#9881;
         </button>
         <button id="clearBtn" title="Clear the list for this tab">Clear</button>
       </div>
     </header>
+    <div id="filters" class="filters" style="display: none">
+      <select id="extFilter" aria-label="Filter by format">
+        <option value="all">All formats</option>
+      </select>
+      <select id="sourceFilter" aria-label="Filter by source">
+        <option value="all">All sources</option>
+        <option value="page">Page</option>
+        <option value="net">Network</option>
+        <option value="mse">Video</option>
+      </select>
+    </div>
     <div id="bulk" style="display: none">
       <label class="pickLabel"><input type="checkbox" id="checkAll" /> Select all</label>
       <span id="bulkStatus"></span>

@@ -1,16 +1,19 @@
-// Verifies that the build outputs a coherent extension (offscreen, options, and icons included).
+// Verifies that the build outputs a coherent extension (offscreen, options, whats-new, sidePanel, and icons included).
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-test("build: manifest, offscreen, options, and icons exist in dist/", () => {
+test("build: manifest, offscreen, options, whats-new, and icons exist in dist/", () => {
   execFileSync(process.execPath, ["scripts/build.mjs"], { stdio: "pipe" });
   const manifest = JSON.parse(readFileSync("dist/manifest.json", "utf8"));
   assert.ok(manifest.permissions.includes("offscreen"), "missing offscreen permission");
   assert.ok(manifest.permissions.includes("downloads"));
+  assert.ok(manifest.permissions.includes("sidePanel"), "missing sidePanel permission");
+  assert.ok(manifest.permissions.includes("contextMenus"), "missing contextMenus permission");
   assert.equal(manifest.options_ui?.page, "options.html");
+  assert.equal(manifest.side_panel?.default_path, "popup.html");
   // chrome.runtime.getContexts (offscreen-client.ts) only exists from Chrome 116
   assert.ok(
     Number(manifest.minimum_chrome_version) >= 116,
@@ -24,6 +27,9 @@ test("build: manifest, offscreen, options, and icons exist in dist/", () => {
     "options.js",
     "options.html",
     "options.css",
+    "whats-new.js",
+    "whats-new.html",
+    "whats-new.css",
     "offscreen.html",
     "offscreen.js",
     "hook.js",
@@ -37,4 +43,5 @@ test("build: manifest, offscreen, options, and icons exist in dist/", () => {
   }
   assert.match(readFileSync("dist/offscreen.html", "utf8"), /src="offscreen\.js"/);
   assert.match(readFileSync("dist/options.html", "utf8"), /src="options\.js"/);
+  assert.match(readFileSync("dist/whats-new.html", "utf8"), /src="whats-new\.js"/);
 });
