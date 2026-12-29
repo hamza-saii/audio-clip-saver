@@ -34,7 +34,7 @@ jobs:
     steps:
       - name: Run release-please
         id: release
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@v5
         with:
           # Pull requests opened with the default GITHUB_TOKEN do not run CI without a
           # manual approval, and "Protect main" requires the `quality` check. With a
