@@ -4,6 +4,7 @@
 import { DEFAULT_CONFIG, loadConfig, matchesAllowedHosts, sanitizeConfig } from "../shared/config";
 import {
   BADGE_COLOR,
+  BYTE_RANGE_QUERY_PARAMS,
   CONFIG_STORAGE_KEY,
   CONTEXT_MENU_OPEN_PANEL_ID,
   DEFAULT_AUDIO_EXTENSION,
@@ -23,8 +24,8 @@ import type {
   RuntimeMessage,
   TimeFields,
 } from "../shared/types";
-import { guessExtension, isAudioResponse, normalizeUrl } from "./audio-detect";
-import { getHeader } from "./http";
+import { guessExtension, isAudioResponse } from "./audio-detect";
+import { getHeader, toWholeResourceUrl } from "./http";
 import { createBulkRunner, runSingleDownload, type DownloadDeps } from "./bulk";
 import { saveBytesViaOffscreen } from "./offscreen-client";
 
@@ -117,7 +118,8 @@ chrome.webRequest.onHeadersReceived.addListener(
     // Ignore tiny probes smaller than the configured minimum size
     if (contentLength > 0 && contentLength < currentConfig.minAudioSizeBytes) return;
 
-    const cleanUrl = normalizeUrl(details.url);
+    // One entry per clip: every DASH segment maps to the whole file, which is what gets downloaded
+    const cleanUrl = toWholeResourceUrl(details.url, BYTE_RANGE_QUERY_PARAMS);
     void addItem(details.tabId, {
       key: cleanUrl,
       source: "net",

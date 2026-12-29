@@ -15,6 +15,9 @@ export const DEFAULT_AUDIO_MIME = "audio/mp4";
 export const ZIP_MIME = "application/zip";
 export const DEFAULT_FILENAME_PREFIX = "audio-clip";
 
+// Query parameters of a DASH segment request: together they select a byte range of the file
+export const BYTE_RANGE_QUERY_PARAMS = ["bytestart", "byteend"] as const;
+
 export const HOOK_SOURCE_TAG = "fbas-hook";
 export const BRIDGE_SOURCE_TAG = "fbas-bridge";
 export const OFFSCREEN_TARGET = "offscreen";

@@ -32,20 +32,6 @@ export function isAudioResponse(
   return false;
 }
 
-export function normalizeUrl(rawUrl: string): string {
-  try {
-    const parsed = new URL(rawUrl);
-    // Strip only byte-range parameters from DASH segments for deduplication
-    if (parsed.searchParams.has("bytestart") && parsed.searchParams.has("byteend")) {
-      parsed.searchParams.delete("bytestart");
-      parsed.searchParams.delete("byteend");
-    }
-    return parsed.toString();
-  } catch {
-    return rawUrl;
-  }
-}
-
 export function guessExtension(url: string, contentType: string): string {
   const ct = contentType.toLowerCase();
   if (ct.includes("mpeg") || /\.mp3(\?|$)/i.test(url)) return "mp3";
