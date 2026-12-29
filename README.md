@@ -27,6 +27,10 @@ Chrome Manifest V3 extension built with strict **TypeScript** — local-first, p
 | :------------------------------------------------------------: | :----------------------------------------------------------------: |
 | ![Audio Clip Saver popup](docs/screenshots/popup-1280x800.png) | ![Audio Clip Saver options](docs/screenshots/options-1280x800.png) |
 
+**Side panel & right-click menu**: keep the list open next to the conversation.
+
+![Audio Clip Saver side panel opened from the right-click menu](docs/screenshots/sidepanel-1280x800.png)
+
 ---
 
 ## Features
