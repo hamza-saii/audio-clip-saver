@@ -23,7 +23,8 @@ import type {
   RuntimeMessage,
   TimeFields,
 } from "../shared/types";
-import { getHeader, guessExtension, isAudioResponse, normalizeUrl } from "./audio-detect";
+import { guessExtension, isAudioResponse, normalizeUrl } from "./audio-detect";
+import { getHeader } from "./http";
 import { createBulkRunner, runSingleDownload, type DownloadDeps } from "./bulk";
 import { saveBytesViaOffscreen } from "./offscreen-client";
 

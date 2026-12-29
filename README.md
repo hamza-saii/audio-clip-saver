@@ -140,6 +140,7 @@ flowchart LR
 │   ├── background/
 │   │   ├── audio-detect.ts      # Audio URL detection & normalization helpers
 │   │   ├── bulk.ts              # Bulk ZIP / single download orchestration
+│   │   ├── http.ts              # HTTP header helpers for webRequest events
 │   │   ├── index.ts             # Manifest V3 service worker
 │   │   ├── offscreen-client.ts  # Reference-counted offscreen save client
 │   │   └── zip.ts               # CRC32 + STORE ZIP archive builder

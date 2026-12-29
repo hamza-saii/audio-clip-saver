@@ -1,16 +1,6 @@
 import { isExcludedUrl } from "../shared/config";
 import { DEFAULT_AUDIO_EXTENSION, DEFAULT_EXCLUDED_URL_PATTERNS } from "../shared/constants";
 
-export function getHeader(
-  headers: chrome.webRequest.HttpHeader[] | undefined,
-  name: string
-): string {
-  if (!headers) return "";
-  const lower = name.toLowerCase();
-  const found = headers.find((h) => h.name.toLowerCase() === lower);
-  return found?.value ?? "";
-}
-
 export function isAudioResponse(
   url: string,
   contentType: string,
