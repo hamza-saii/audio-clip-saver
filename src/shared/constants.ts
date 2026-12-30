@@ -56,8 +56,8 @@ export const MSG_TYPE = {
 } as const;
 
 export const OFFSCREEN_MSG_TYPE = {
-  ZIP_CHUNK: "zipChunk",
-  ZIP_FINISH: "zipFinish",
+  CHUNK: "chunk",
+  FINISH: "finish",
   REVOKE: "revoke",
 } as const;
 

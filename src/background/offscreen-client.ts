@@ -92,7 +92,7 @@ export async function saveBytesViaOffscreen(
     for (let index = 0; index < chunks.length; index++) {
       const res = await sendToOffscreen({
         target: OFFSCREEN_TARGET,
-        type: OFFSCREEN_MSG_TYPE.ZIP_CHUNK,
+        type: OFFSCREEN_MSG_TYPE.CHUNK,
         jobId,
         index,
         chunk: chunks[index],
@@ -102,7 +102,7 @@ export async function saveBytesViaOffscreen(
 
     const finish = await sendToOffscreen({
       target: OFFSCREEN_TARGET,
-      type: OFFSCREEN_MSG_TYPE.ZIP_FINISH,
+      type: OFFSCREEN_MSG_TYPE.FINISH,
       jobId,
       mime,
     });

@@ -127,14 +127,14 @@ export type RuntimeMessage =
 export type OffscreenMessage =
   | {
       target: typeof OFFSCREEN_TARGET;
-      type: typeof OFFSCREEN_MSG_TYPE.ZIP_CHUNK;
+      type: typeof OFFSCREEN_MSG_TYPE.CHUNK;
       jobId: string;
       index: number;
       chunk: string;
     }
   | {
       target: typeof OFFSCREEN_TARGET;
-      type: typeof OFFSCREEN_MSG_TYPE.ZIP_FINISH;
+      type: typeof OFFSCREEN_MSG_TYPE.FINISH;
       jobId: string;
       mime: string;
     }

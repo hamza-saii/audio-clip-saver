@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  clipInfoText,
+  clipOrigin,
   formatDuration,
+  formatSize,
   matchesClipFilter,
   timeFields,
   toAudioItems,
@@ -79,4 +82,29 @@ test("toAudioItems: anything that is not a list is empty", () => {
   assert.deepEqual(toAudioItems(undefined), []);
   assert.deepEqual(toAudioItems({ a: 1 }), []);
   assert.equal(toAudioItems([{ key: "a" }]).length, 1);
+});
+
+test("formatSize: KB under 1 MB, MB with two decimals, empty when unknown", () => {
+  assert.equal(formatSize(0), "");
+  assert.equal(formatSize(421888), "412 KB");
+  assert.equal(formatSize(1300234), "1.24 MB");
+});
+
+test("clipOrigin: network, video (MSE) or page", () => {
+  const [page, net, mse] = ["blob", "net", "mse"].map((kind) =>
+    ITEMS.find((it) =>
+      kind === "net" ? it.source === "net" : it.source === "page" && it.via === kind
+    )
+  );
+  assert.ok(page && net && mse, "fixtures cover the three origins");
+  assert.equal(clipOrigin(page), "page");
+  assert.equal(clipOrigin(net), "network");
+  assert.equal(clipOrigin(mse), "video");
+});
+
+test("clipInfoText: number, time, format, size, origin and duration; empty parts skipped", () => {
+  const item = { ...ITEMS[0], time: "14:22:08", ext: "m4a", size: 421888 };
+  const origin = clipOrigin(item);
+  assert.equal(clipInfoText(item, 3, "0:18"), `#3 · 14:22:08 · M4A · 412 KB · ${origin} · 0:18`);
+  assert.equal(clipInfoText({ ...item, size: 0 }, 3), `#3 · 14:22:08 · M4A · ${origin}`);
 });

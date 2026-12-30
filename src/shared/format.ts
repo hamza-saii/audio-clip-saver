@@ -53,3 +53,30 @@ export function timeFields(date: Date): TimeFields {
     stamp: date.toISOString().replace(/[-:T]/g, "").slice(0, 14),
   };
 }
+
+/** Size for the clip list: "412 KB", "1.24 MB", or "" when unknown (0). */
+export function formatSize(bytes: number): string {
+  if (!bytes) return "";
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+/** Where a clip was captured, as shown to the user. */
+export function clipOrigin(item: AudioItem): "network" | "video" | "page" {
+  if (item.source === "net") return "network";
+  return item.via === "mse" ? "video" : "page";
+}
+
+/** Info line of a clip card: "#3 · 14:22:08 · M4A · 412 KB · page · 0:18". */
+export function clipInfoText(item: AudioItem, n: number, duration = ""): string {
+  return [
+    `#${n}`,
+    item.time,
+    item.ext.toUpperCase(),
+    formatSize(item.size),
+    clipOrigin(item),
+    duration,
+  ]
+    .filter((part) => part !== "")
+    .join(" · ");
+}

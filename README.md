@@ -163,6 +163,7 @@ flowchart LR
 │       ├── base64.ts            # Chunked base64 (worker <-> offscreen)
 │       ├── config.ts            # Typed settings, validation & host matching
 │       ├── constants.ts         # Centralized constants & message types
+│       ├── errors.ts            # Message of a caught error
 │       └── types.ts             # Shared TypeScript contracts
 ├── tests/                       # Regression tests (incl. zip-reader & offscreen)
 ├── AGENTS.md                    # Rules for AI coding agents

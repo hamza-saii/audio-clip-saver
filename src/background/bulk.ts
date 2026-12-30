@@ -3,6 +3,7 @@
 
 import { DEFAULT_FILENAME_PREFIX, FETCH_TIMEOUT_MS, ZIP_MIME } from "../shared/constants";
 import type { AudioItem, DownloadOneResponse, DownloadTarget } from "../shared/types";
+import { errorMessage } from "../shared/errors";
 import { buildZip, type ZipEntry } from "./zip";
 
 export interface DownloadDeps {
@@ -55,10 +56,6 @@ function fetchWithTimeout(tabId: number, item: AudioItem, deps: DownloadDeps): P
     deps.fetchTimeoutMs ?? FETCH_TIMEOUT_MS,
     "fetching audio"
   );
-}
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
 }
 
 export async function runBulkDownload(

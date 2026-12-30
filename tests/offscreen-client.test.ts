@@ -60,7 +60,7 @@ function installChrome() {
       sendMessage: async (msg: OffscreenMessage): Promise<OffscreenResponse> => {
         assert.ok(fake.docOpen, "message sent while the offscreen document is closed");
         fake.messages.push(msg);
-        if (msg.type === "zipChunk" && msg.index === fake.failChunkIndex) {
+        if (msg.type === "chunk" && msg.index === fake.failChunkIndex) {
           throw new Error("Receiving end does not exist");
         }
         return handle(msg);
@@ -116,7 +116,7 @@ test("large ZIP (> 2 MB) is downloaded through blob:, never data:, bytes intact"
   assert.equal(dl.filename, "audio-clip-x.zip");
   assert.equal(dl.saveAs, true);
   assert.deepEqual(fake.blobBytes.get(dl.url), zip, "downloaded bytes match the archive");
-  assert.ok(fake.messages.filter((m) => m.type === "zipChunk").length > 1, "sent in chunks");
+  assert.ok(fake.messages.filter((m) => m.type === "chunk").length > 1, "sent in chunks");
 });
 
 test("single file: blob: URL, given MIME type and saveAs: false", async () => {
