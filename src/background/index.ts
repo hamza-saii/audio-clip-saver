@@ -24,7 +24,8 @@ import type {
   RuntimeMessage,
   TimeFields,
 } from "../shared/types";
-import { guessExtension, isAudioResponse } from "./audio-detect";
+import { isAudioResponse } from "./audio-detect";
+import { guessExtension } from "../shared/audio-format";
 import { getHeader, toWholeResourceUrl } from "./http";
 import { createBulkRunner, runSingleDownload, type DownloadDeps } from "./bulk";
 import { saveBytesViaOffscreen } from "./offscreen-client";
@@ -124,7 +125,7 @@ chrome.webRequest.onHeadersReceived.addListener(
       key: cleanUrl,
       source: "net",
       url: cleanUrl,
-      ext: guessExtension(cleanUrl, contentType),
+      ext: guessExtension(contentType, cleanUrl),
       contentType: contentType || DEFAULT_AUDIO_MIME,
       size: contentLength,
     });

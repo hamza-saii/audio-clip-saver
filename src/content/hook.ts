@@ -8,6 +8,7 @@ import {
   MAX_BLOB_SCAN_BYTES,
   MIN_AUDIO_SIZE_BYTES,
 } from "../shared/constants";
+import { guessExtension, isAudioMime, mimeEssence } from "../shared/audio-format";
 import type {
   AudioCaptureVia,
   BridgeGetPostMessage,
@@ -58,16 +59,6 @@ declare global {
     window.postMessage(message, "*");
   }
 
-  function extFromMime(mime: string): string {
-    const m = mime.toLowerCase();
-    if (m.includes("mpeg")) return "mp3";
-    if (m.includes("ogg") || m.includes("opus")) return "ogg";
-    if (m.includes("webm")) return "webm";
-    if (m.includes("wav")) return "wav";
-    if (m.includes("aac")) return "aac";
-    return "m4a";
-  }
-
   function indexOfBytes(hay: Uint8Array, needle: readonly number[]): number {
     outer: for (let i = 0; i <= hay.length - needle.length; i++) {
       for (let j = 0; j < needle.length; j++) {
@@ -84,7 +75,7 @@ declare global {
   // Determines whether a blob contains audio; returns the detected MIME type or null.
   async function sniffAudio(blob: Blob): Promise<string | null> {
     const type = (blob.type || "").toLowerCase();
-    if (type.startsWith("audio/")) return type;
+    if (isAudioMime(type)) return type;
     if (type.startsWith("image/") || type.startsWith("text/") || type.includes("json")) {
       return null;
     }
@@ -120,7 +111,7 @@ declare global {
       if (!mime) return;
       const id = newId();
       items.set(id, { blob, mime });
-      emit({ id, mime, ext: extFromMime(mime), size: blob.size, via });
+      emit({ id, mime, ext: guessExtension(mime), size: blob.size, via });
     } catch {
       /* ignore */
     }
@@ -187,12 +178,11 @@ declare global {
 
     MS.prototype.addSourceBuffer = function (this: MediaSource, mime: string): SourceBuffer {
       const sb = origAdd.call(this, mime);
-      const m = mime.toLowerCase();
-      if (!m.startsWith("audio/")) return sb;
+      if (!isAudioMime(mime)) return sb;
 
       const id = newId();
       const chunks: Uint8Array[] = [];
-      const rec: StoredAudio = { chunks, mime: m.split(";")[0], size: 0 };
+      const rec: StoredAudio = { chunks, mime: mimeEssence(mime), size: 0 };
       items.set(id, rec);
       let announced = false;
       let timer: ReturnType<typeof setTimeout> | null = null;
@@ -212,7 +202,7 @@ declare global {
             emit({
               id,
               mime: rec.mime,
-              ext: extFromMime(rec.mime),
+              ext: guessExtension(rec.mime),
               size: rec.size ?? 0,
               via: "mse",
               update: announced,

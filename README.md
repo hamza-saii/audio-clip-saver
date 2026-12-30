@@ -138,7 +138,7 @@ flowchart LR
 │   └── test.mjs                 # Bundles and runs tests (node --test)
 ├── src/
 │   ├── background/
-│   │   ├── audio-detect.ts      # Audio response detection & extension guess
+│   │   ├── audio-detect.ts      # Audio response detection (network)
 │   │   ├── bulk.ts              # Bulk ZIP / single download orchestration
 │   │   ├── http.ts              # HTTP header & byte-range URL helpers
 │   │   ├── index.ts             # Manifest V3 service worker
@@ -157,6 +157,7 @@ flowchart LR
 │   │   ├── popup.css            # Themeable popup stylesheet
 │   │   └── popup.ts             # Popup UI logic
 │   └── shared/
+│       ├── audio-format.ts      # Audio formats: MIME / URL extension -> file extension
 │       ├── base64.ts            # Chunked base64 (worker <-> offscreen)
 │       ├── config.ts            # Typed settings, validation & host matching
 │       ├── constants.ts         # Centralized constants & message types

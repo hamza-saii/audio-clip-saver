@@ -15,6 +15,9 @@ export const DEFAULT_AUDIO_MIME = "audio/mp4";
 export const ZIP_MIME = "application/zip";
 export const DEFAULT_FILENAME_PREFIX = "audio-clip";
 
+// Substrings of the URLs of Messenger voice clips, whatever MIME type they are served with
+export const VOICE_CLIP_URL_HINTS = ["audioclip", "audio_clip"] as const;
+
 // Query parameters of a DASH segment request: together they select a byte range of the file
 export const BYTE_RANGE_QUERY_PARAMS = ["bytestart", "byteend"] as const;
 
