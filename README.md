@@ -158,6 +158,7 @@ flowchart LR
 │   │   └── popup.ts             # Popup UI logic
 │   └── shared/
 │       ├── audio-format.ts      # Audio formats: MIME / URL extension -> file extension
+│       ├── audio-sniff.ts       # Audio recognition from a blob's first bytes
 │       ├── base64.ts            # Chunked base64 (worker <-> offscreen)
 │       ├── config.ts            # Typed settings, validation & host matching
 │       ├── constants.ts         # Centralized constants & message types

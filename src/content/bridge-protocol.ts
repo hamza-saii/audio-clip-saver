@@ -5,7 +5,7 @@
 // is untrusted. Fields are checked before being used, and `ext` ends up in file and
 // ZIP entry names, so it must never carry a path ("../").
 
-import { HOOK_SOURCE_TAG } from "../shared/constants";
+import { HOOK_SOURCE_TAG, POST_MSG_TYPE } from "../shared/constants";
 import type { AudioCaptureVia, GetDataResponse, PageAudioMeta } from "../shared/types";
 
 export type ParsedHookMessage =
@@ -44,12 +44,12 @@ function parseItem(raw: unknown): PageAudioMeta | null {
 export function parseHookMessage(data: unknown): ParsedHookMessage | null {
   if (!isRecord(data) || data.source !== HOOK_SOURCE_TAG) return null;
 
-  if (data.type === "found") {
+  if (data.type === POST_MSG_TYPE.FOUND) {
     const item = parseItem(data.item);
     return item ? { kind: "found", item } : null;
   }
 
-  if (data.type === "data") {
+  if (data.type === POST_MSG_TYPE.DATA) {
     if (!nonEmptyString(data.reqId)) return null;
     if (typeof data.error === "string" && data.error) {
       return { kind: "data", reqId: data.reqId, response: { error: data.error } };

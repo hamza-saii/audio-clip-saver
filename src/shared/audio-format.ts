@@ -2,9 +2,17 @@
 // file extension a clip is saved with. One table, shared by the service worker
 // (network responses) and the page hook (blobs, MSE), so both name files alike.
 
-import { DEFAULT_AUDIO_EXTENSION } from "./constants";
+import { DEFAULT_AUDIO_EXTENSION, DEFAULT_AUDIO_MIME } from "./constants";
 
 export const AUDIO_MIME_PREFIX = "audio/";
+
+/** MIME types the extension produces when it identifies a format itself. */
+export const AUDIO_MIME = {
+  MP4: DEFAULT_AUDIO_MIME,
+  MPEG: "audio/mpeg",
+  OGG: "audio/ogg",
+  WAV: "audio/wav",
+} as const;
 
 interface AudioFormat {
   /** Extension the file is saved with. */

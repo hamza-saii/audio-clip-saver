@@ -5,10 +5,11 @@
 import {
   BRIDGE_SOURCE_TAG,
   HOOK_SOURCE_TAG,
-  MAX_BLOB_SCAN_BYTES,
-  MIN_AUDIO_SIZE_BYTES,
+  MSE_ANNOUNCE_DELAY_MS,
+  POST_MSG_TYPE,
 } from "../shared/constants";
 import { guessExtension, isAudioMime, mimeEssence } from "../shared/audio-format";
+import { sniffAudioMime } from "../shared/audio-sniff";
 import type {
   AudioCaptureVia,
   BridgeGetPostMessage,
@@ -17,12 +18,10 @@ import type {
   PageAudioMeta,
 } from "../shared/types";
 
-interface StoredAudio {
-  blob?: Blob;
-  chunks?: Uint8Array[];
-  mime: string;
-  size?: number;
-}
+/** A captured audio: a whole Blob, or the segments of an MSE audio track. */
+type StoredAudio =
+  | { kind: "blob"; blob: Blob; mime: string }
+  | { kind: "mse"; chunks: Uint8Array<ArrayBuffer>[]; mime: string; size: number };
 
 interface ManagedMediaSourceConstructor {
   prototype: MediaSource;
@@ -53,64 +52,20 @@ declare global {
   function emit(meta: PageAudioMeta): void {
     const message: HookFoundPostMessage = {
       source: HOOK_SOURCE_TAG,
-      type: "found",
+      type: POST_MSG_TYPE.FOUND,
       item: meta,
     };
     window.postMessage(message, "*");
-  }
-
-  function indexOfBytes(hay: Uint8Array, needle: readonly number[]): number {
-    outer: for (let i = 0; i <= hay.length - needle.length; i++) {
-      for (let j = 0; j < needle.length; j++) {
-        if (hay[i + j] !== needle[j]) continue outer;
-      }
-      return i;
-    }
-    return -1;
-  }
-
-  const SOUN = [0x73, 0x6f, 0x75, 0x6e] as const; // "soun"
-  const VIDE = [0x76, 0x69, 0x64, 0x65] as const; // "vide"
-
-  // Determines whether a blob contains audio; returns the detected MIME type or null.
-  async function sniffAudio(blob: Blob): Promise<string | null> {
-    const type = (blob.type || "").toLowerCase();
-    if (isAudioMime(type)) return type;
-    if (type.startsWith("image/") || type.startsWith("text/") || type.includes("json")) {
-      return null;
-    }
-    if (blob.size < MIN_AUDIO_SIZE_BYTES || blob.size > MAX_BLOB_SCAN_BYTES) return null;
-
-    const head = new Uint8Array(await blob.slice(0, 16).arrayBuffer());
-    const ascii = (start: number, end: number): string =>
-      String.fromCharCode(...head.slice(start, end));
-
-    if (ascii(0, 4) === "OggS") return "audio/ogg";
-    if (ascii(0, 3) === "ID3" || (head[0] === 0xff && (head[1] & 0xe0) === 0xe0)) {
-      return "audio/mpeg";
-    }
-    if (ascii(0, 4) === "RIFF" && ascii(8, 12) === "WAVE") return "audio/wav";
-
-    if (ascii(4, 8) === "ftyp") {
-      const brand = ascii(8, 12);
-      if (brand.startsWith("M4A") || brand.startsWith("M4B")) return "audio/mp4";
-      // Generic MP4: treat as audio only if it has a "soun" track and no "vide" track
-      const all = new Uint8Array(await blob.arrayBuffer());
-      if (indexOfBytes(all, SOUN) !== -1 && indexOfBytes(all, VIDE) === -1) {
-        return "audio/mp4";
-      }
-    }
-    return null;
   }
 
   async function registerBlob(blob: Blob, via: AudioCaptureVia): Promise<void> {
     if (!(blob instanceof Blob) || seenBlobs.has(blob)) return;
     seenBlobs.add(blob);
     try {
-      const mime = await sniffAudio(blob);
+      const mime = await sniffAudioMime(blob);
       if (!mime) return;
       const id = newId();
-      items.set(id, { blob, mime });
+      items.set(id, { kind: "blob", blob, mime });
       emit({ id, mime, ext: guessExtension(mime), size: blob.size, via });
     } catch {
       /* ignore */
@@ -181,8 +136,7 @@ declare global {
       if (!isAudioMime(mime)) return sb;
 
       const id = newId();
-      const chunks: Uint8Array[] = [];
-      const rec: StoredAudio = { chunks, mime: mimeEssence(mime), size: 0 };
+      const rec: StoredAudio = { kind: "mse", chunks: [], mime: mimeEssence(mime), size: 0 };
       items.set(id, rec);
       let announced = false;
       let timer: ReturnType<typeof setTimeout> | null = null;
@@ -195,20 +149,21 @@ declare global {
             data instanceof ArrayBuffer
               ? new Uint8Array(data)
               : new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
-          chunks.push(view.slice());
-          rec.size = (rec.size ?? 0) + view.byteLength;
+          // Copied: the page may reuse its buffer after appendBuffer returns
+          rec.chunks.push(view.slice());
+          rec.size += view.byteLength;
           timer ??= setTimeout(() => {
             timer = null;
             emit({
               id,
               mime: rec.mime,
               ext: guessExtension(rec.mime),
-              size: rec.size ?? 0,
+              size: rec.size,
               via: "mse",
               update: announced,
             });
             announced = true;
-          }, 1500);
+          }, MSE_ANNOUNCE_DELAY_MS);
         } catch {
           /* ignore */
         }
@@ -227,7 +182,7 @@ declare global {
     if (
       e.source !== window ||
       msg?.source !== BRIDGE_SOURCE_TAG ||
-      msg.type !== "get" ||
+      msg.type !== POST_MSG_TYPE.GET ||
       !msg.id ||
       !msg.reqId
     ) {
@@ -238,7 +193,7 @@ declare global {
     const reply = (payload: { dataUrl?: string; error?: string }): void => {
       const response: HookDataPostMessage = {
         source: HOOK_SOURCE_TAG,
-        type: "data",
+        type: POST_MSG_TYPE.DATA,
         reqId,
         ...payload,
       };
@@ -251,10 +206,8 @@ declare global {
       return;
     }
 
-    const blobParts: BlobPart[] = rec.chunks
-      ? rec.chunks.map((chunk) => new Uint8Array(chunk))
-      : [];
-    const blob = rec.blob ?? new Blob(blobParts, { type: rec.mime });
+    // MSE segments are joined only when asked for, without copying them again
+    const blob = rec.kind === "blob" ? rec.blob : new Blob(rec.chunks, { type: rec.mime });
     const reader = new FileReader();
     reader.onload = () => {
       reply({ dataUrl: typeof reader.result === "string" ? reader.result : undefined });
