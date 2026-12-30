@@ -15,6 +15,21 @@ export const DEFAULT_AUDIO_MIME = "audio/mp4";
 export const ZIP_MIME = "application/zip";
 export const DEFAULT_FILENAME_PREFIX = "audio-clip";
 
+// Substrings of the URLs of Messenger voice clips, whatever MIME type they are served with
+export const VOICE_CLIP_URL_HINTS = ["audioclip", "audio_clip"] as const;
+
+// Query parameters of a DASH segment request: together they select a byte range of the file
+export const BYTE_RANGE_QUERY_PARAMS = ["bytestart", "byteend"] as const;
+
+// window.postMessage types between hook.ts (page) and bridge.ts (content script)
+export const POST_MSG_TYPE = {
+  FOUND: "found",
+  DATA: "data",
+  GET: "get",
+} as const;
+// MSE audio arrives in segments: announced once no segment came for this long
+export const MSE_ANNOUNCE_DELAY_MS = 1500;
+
 export const HOOK_SOURCE_TAG = "fbas-hook";
 export const BRIDGE_SOURCE_TAG = "fbas-bridge";
 export const OFFSCREEN_TARGET = "offscreen";
@@ -41,8 +56,8 @@ export const MSG_TYPE = {
 } as const;
 
 export const OFFSCREEN_MSG_TYPE = {
-  ZIP_CHUNK: "zipChunk",
-  ZIP_FINISH: "zipFinish",
+  CHUNK: "chunk",
+  FINISH: "finish",
   REVOKE: "revoke",
 } as const;
 

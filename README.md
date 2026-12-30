@@ -27,6 +27,10 @@ Chrome Manifest V3 extension built with strict **TypeScript** — local-first, p
 | :------------------------------------------------------------: | :----------------------------------------------------------------: |
 | ![Audio Clip Saver popup](docs/screenshots/popup-1280x800.png) | ![Audio Clip Saver options](docs/screenshots/options-1280x800.png) |
 
+**Side panel & right-click menu**: keep the list open next to the conversation.
+
+![Audio Clip Saver side panel opened from the right-click menu](docs/screenshots/sidepanel-1280x800.png)
+
 ---
 
 ## Features
@@ -134,28 +138,44 @@ flowchart LR
 │   └── test.mjs                 # Bundles and runs tests (node --test)
 ├── src/
 │   ├── background/
-│   │   ├── audio-detect.ts      # Audio URL detection & normalization helpers
+│   │   ├── audio-detect.ts      # Audio response detection (network)
 │   │   ├── bulk.ts              # Bulk ZIP / single download orchestration
-│   │   ├── index.ts             # Manifest V3 service worker
+│   │   ├── http.ts              # HTTP header & byte-range URL helpers
+│   │   ├── index.ts             # Service worker: wires chrome.* listeners
 │   │   ├── offscreen-client.ts  # Reference-counted offscreen save client
+│   │   ├── tab-items.ts         # Captured clips of each tab (session storage)
 │   │   └── zip.ts               # CRC32 + STORE ZIP archive builder
 │   ├── content/
-│   │   ├── bridge.ts            # Isolated-world <-> page relay
+│   │   ├── bridge-protocol.ts   # Validation of untrusted page messages
+│   │   ├── bridge.ts            # Isolated-world message relay
 │   │   └── hook.ts              # In-page audio capture (MAIN world)
 │   ├── offscreen/
 │   │   ├── handler.ts           # Reassembles chunks and creates blob: URLs
 │   │   └── offscreen.ts         # Offscreen document entry point
 │   ├── options/
 │   │   ├── options.css          # Themeable options stylesheet
-│   │   └── options.ts           # Options page logic
+│   │   ├── options.ts           # Options page logic
+│   │   └── settings-actions.ts  # Save / reset with error reporting
 │   ├── popup/
+│   │   ├── clip-card-view.ts    # DOM of one clip card (preview, download)
+│   │   ├── clip-cards.ts        # Card cache reused across list updates
 │   │   ├── popup.css            # Themeable popup stylesheet
-│   │   └── popup.ts             # Popup UI logic
-│   └── shared/
-│       ├── base64.ts            # Chunked base64 (worker <-> offscreen)
-│       ├── config.ts            # Typed settings, validation & host matching
-│       ├── constants.ts         # Centralized constants & message types
-│       └── types.ts             # Shared TypeScript contracts
+│   │   ├── popup.ts             # Popup & side panel UI logic
+│   │   └── view.ts              # Popup vs side panel helpers
+│   ├── shared/
+│   │   ├── audio-format.ts      # Audio formats: MIME / URL extension -> file extension
+│   │   ├── audio-sniff.ts       # Audio recognition from a blob's first bytes
+│   │   ├── base64.ts            # Chunked base64 (worker <-> offscreen)
+│   │   ├── config.ts            # Typed settings, validation & host matching
+│   │   ├── constants.ts         # Centralized constants & message types
+│   │   ├── dom.ts               # Typed element lookup for extension pages
+│   │   ├── errors.ts            # Message of a caught error
+│   │   ├── format.ts            # Clip list formatting & filters
+│   │   ├── roadmap.ts           # What's New & Roadmap data
+│   │   └── types.ts             # Shared TypeScript contracts
+│   └── whats-new/
+│       ├── whats-new.css        # What's New page stylesheet
+│       └── whats-new.ts         # What's New & Roadmap page
 ├── tests/                       # Regression tests (incl. zip-reader & offscreen)
 ├── AGENTS.md                    # Rules for AI coding agents
 ├── CONTRIBUTING.md

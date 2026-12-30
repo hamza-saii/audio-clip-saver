@@ -2,14 +2,10 @@
 // filtering, duration display, saved badges, preview, and download actions.
 // The side panel loads the same script from sidepanel.html (<body data-view="panel">).
 
-import { applyTheme, loadConfig, sanitizeConfig } from "../shared/config";
-import {
-  CONFIG_STORAGE_KEY,
-  MSG_TYPE,
-  storageKeyForTab,
-  WHATS_NEW_PATH,
-} from "../shared/constants";
-import { formatDuration, uniqueExtensions, type SourceFilter } from "../shared/format";
+import { followThemeSetting } from "../shared/config";
+import { MSG_TYPE, storageKeyForTab, WHATS_NEW_PATH } from "../shared/constants";
+import { requiredElement } from "../shared/dom";
+import { toAudioItems, uniqueExtensions, type SourceFilter } from "../shared/format";
 import type {
   AudioItem,
   DownloadOneMessage,
@@ -18,33 +14,23 @@ import type {
   GetDataResponse,
   RuntimeMessage,
 } from "../shared/types";
-import { ClipCardCache, type ClipCard, type ShownClip } from "./clip-cards";
+import { ClipCardCache, type ShownClip } from "./clip-cards";
+import { createClipCardView, type DomClipCard } from "./clip-card-view";
 import { buildBulkRequest, createSidePanelOpener, viewModeOf } from "./view";
 
-interface DomClipCard extends ClipCard {
-  readonly el: HTMLDivElement;
-  readonly check: HTMLInputElement;
-}
-
-function getRequiredElement(id: string): HTMLElement {
-  const el = document.getElementById(id);
-  if (!el) throw new Error(`Missing element: #${id}`);
-  return el;
-}
-
-const listEl = getRequiredElement("list") as HTMLDivElement;
-const noticeEl = getRequiredElement("notice") as HTMLDivElement;
-const filtersEl = getRequiredElement("filters") as HTMLDivElement;
-const extFilterEl = getRequiredElement("extFilter") as HTMLSelectElement;
-const sourceFilterEl = getRequiredElement("sourceFilter") as HTMLSelectElement;
-const bulkEl = getRequiredElement("bulk") as HTMLDivElement;
-const checkAll = getRequiredElement("checkAll") as HTMLInputElement;
-const dlAllBtn = getRequiredElement("dlAllBtn") as HTMLButtonElement;
-const bulkStatus = getRequiredElement("bulkStatus");
-const clearBtn = getRequiredElement("clearBtn") as HTMLButtonElement;
-const optionsBtn = getRequiredElement("optionsBtn") as HTMLButtonElement;
-const sidePanelBtn = getRequiredElement("sidePanelBtn") as HTMLButtonElement;
-const whatsNewBtn = getRequiredElement("whatsNewBtn") as HTMLButtonElement;
+const listEl = requiredElement("list", HTMLDivElement);
+const noticeEl = requiredElement("notice", HTMLDivElement);
+const filtersEl = requiredElement("filters", HTMLDivElement);
+const extFilterEl = requiredElement("extFilter", HTMLSelectElement);
+const sourceFilterEl = requiredElement("sourceFilter", HTMLSelectElement);
+const bulkEl = requiredElement("bulk", HTMLDivElement);
+const checkAll = requiredElement("checkAll", HTMLInputElement);
+const dlAllBtn = requiredElement("dlAllBtn", HTMLButtonElement);
+const bulkStatus = requiredElement("bulkStatus");
+const clearBtn = requiredElement("clearBtn", HTMLButtonElement);
+const optionsBtn = requiredElement("optionsBtn", HTMLButtonElement);
+const sidePanelBtn = requiredElement("sidePanelBtn", HTMLButtonElement);
+const whatsNewBtn = requiredElement("whatsNewBtn", HTMLButtonElement);
 
 const viewMode = viewModeOf(document.body.dataset.view);
 
@@ -60,12 +46,6 @@ const windowReady = chrome.windows
     windowId = win.id ?? null;
   })
   .catch(() => {});
-
-function formatSize(bytes: number): string {
-  if (!bytes) return "";
-  if (bytes < 1024 * 1024) return ` · ${(bytes / 1024).toFixed(0)} KB`;
-  return ` · ${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
 
 function showNotice(text: string): void {
   noticeEl.textContent = text;
@@ -111,151 +91,24 @@ function syncExtOptions(items: readonly AudioItem[]): void {
   extFilterEl.value = exts.includes(currentValue) ? currentValue : "all";
 }
 
-function createCard(initialItem: AudioItem, initialN: number, tabId: number): DomClipCard {
-  let item = initialItem;
-  let n = initialN;
-  let duration = "";
-
-  const card = document.createElement("div");
-  card.className = "item";
-
-  const meta = document.createElement("div");
-  meta.className = "meta";
-
-  const info = document.createElement("span");
-
-  function renderInfo(): void {
-    const origin = item.source === "page" ? (item.via === "mse" ? "video" : "page") : "network";
-    info.textContent =
-      `#${n} · ${item.time} · ${item.ext.toUpperCase()}${formatSize(item.size)} · ${origin}` +
-      (duration ? ` · ${duration}` : "");
-    if (item.downloaded) {
-      const badge = document.createElement("span");
-      badge.className = "savedBadge";
-      badge.textContent = "✓ Saved";
-      info.appendChild(badge);
-    }
-  }
-
-  const status = document.createElement("div");
-  status.className = "status";
-
-  const audio = document.createElement("audio");
-  audio.controls = true;
-  // Network clips have a URL: metadata (duration) loads once per card, which is
-  // reused across list updates. Page clips get a src only when the preview is loaded.
-  audio.preload = "metadata";
-  audio.addEventListener("loadedmetadata", () => {
-    duration = formatDuration(audio.duration);
-    renderInfo();
-  });
-
-  // Page items live inside the tab; fetch their data on demand
-  let cachedUrl: string | null = item.source === "page" ? null : item.url;
-
-  async function resolveUrl(): Promise<string> {
-    if (cachedUrl) return cachedUrl;
-    if (item.source !== "page") throw new Error("Missing URL");
-
-    status.textContent = "Loading...";
-    const req: GetDataMessage = { type: MSG_TYPE.GET_DATA, id: item.id };
-    const res = await chrome.tabs
-      .sendMessage<GetDataMessage, GetDataResponse | undefined>(tabId, req, {
-        frameId: item.frameId,
-      })
-      .catch((err: unknown): GetDataResponse => ({
-        error: err instanceof Error ? err.message : String(err),
-      }));
-
-    if (!res || res.error || !res.dataUrl) {
-      status.textContent = `Error: ${res?.error ?? "no response"} — replay the voice message.`;
-      throw new Error("no data");
-    }
-
-    status.textContent = "";
-    cachedUrl = res.dataUrl;
-    return cachedUrl;
-  }
-
-  // Done by the service worker: never pass a data: URL to chrome.downloads (0-byte
-  // files above ~2 MB), and the popup may close while the download runs.
-  // The "saved" flag comes back through chrome.storage.session (markDownloaded).
-  async function download(): Promise<void> {
-    status.textContent = "Downloading...";
-    const msg: DownloadOneMessage = {
-      type: MSG_TYPE.DOWNLOAD_ONE,
-      tabId,
-      target: { key: item.key, n },
-    };
-    const res = await chrome.runtime
-      .sendMessage<DownloadOneMessage, DownloadOneResponse | undefined>(msg)
-      .catch((err: unknown) => ({
-        ok: false as const,
-        error: err instanceof Error ? err.message : String(err),
-      }));
-    status.textContent = res?.ok
-      ? ""
-      : `Error: ${res?.error ?? "no response"} — replay the voice message.`;
-  }
-
-  const dlBtn = document.createElement("button");
-  dlBtn.className = "dlBtn";
-  dlBtn.textContent = "Download";
-  dlBtn.addEventListener("click", () => {
-    void download();
-  });
-
-  const check = document.createElement("input");
-  check.type = "checkbox";
-  check.className = "pick";
-  check.addEventListener("change", updateBulk);
-
-  const label = document.createElement("label");
-  label.className = "pickLabel";
-  label.appendChild(check);
-  label.appendChild(info);
-
-  meta.appendChild(label);
-  meta.appendChild(dlBtn);
-  card.appendChild(meta);
-
-  if (cachedUrl) {
-    audio.src = cachedUrl;
-    card.appendChild(audio);
-  } else {
-    const playBtn = document.createElement("button");
-    playBtn.className = "playBtn";
-    playBtn.textContent = "▶ Load preview";
-    playBtn.addEventListener("click", () => {
-      void (async () => {
-        const url = await resolveUrl().catch(() => null);
-        if (!url) return;
-        audio.src = url;
-        playBtn.replaceWith(audio);
-        audio.play().catch(() => {});
-      })();
-    });
-    card.appendChild(playBtn);
-  }
-
-  card.appendChild(status);
-  renderInfo();
-
-  return {
-    el: card,
-    check,
-    update(nextItem, nextN) {
-      if (nextItem === item && nextN === n) return;
-      item = nextItem;
-      n = nextN;
-      renderInfo();
-    },
-  };
-}
-
 const cards = new ClipCardCache<DomClipCard>((item, n) => {
-  if (shownTabId === null) throw new Error("No tab shown");
-  return createCard(item, n, shownTabId);
+  const tabId = shownTabId;
+  if (tabId === null) throw new Error("No tab shown");
+  return createClipCardView(item, n, {
+    loadPageData: (pageItem) =>
+      chrome.tabs.sendMessage<GetDataMessage, GetDataResponse | undefined>(
+        tabId,
+        { type: MSG_TYPE.GET_DATA, id: pageItem.id },
+        { frameId: pageItem.frameId }
+      ),
+    download: (clip, clipN) =>
+      chrome.runtime.sendMessage<DownloadOneMessage, DownloadOneResponse | undefined>({
+        type: MSG_TYPE.DOWNLOAD_ONE,
+        tabId,
+        target: { key: clip.key, n: clipN },
+      }),
+    onPickChange: updateBulk,
+  });
 });
 
 function showMessage(html: string): void {
@@ -338,8 +191,7 @@ async function render(): Promise<void> {
   const key = storageKeyForTab(tabId);
   const data = await chrome.storage.session.get(key);
   if (shownTabId !== tabId) return; // switched again meanwhile
-  const raw: unknown = data[key];
-  allItems = Array.isArray(raw) ? (raw as AudioItem[]) : [];
+  allItems = toAudioItems(data[key]);
   renderList();
 }
 
@@ -370,15 +222,10 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage | undefined) => {
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === "sync" && CONFIG_STORAGE_KEY in changes) {
-    applyTheme(sanitizeConfig(changes[CONFIG_STORAGE_KEY].newValue).theme);
-    return;
-  }
   if (areaName === "session" && shownTabId !== null) {
     const key = storageKeyForTab(shownTabId);
     if (key in changes) {
-      const next: unknown = changes[key].newValue;
-      allItems = Array.isArray(next) ? (next as AudioItem[]) : [];
+      allItems = toAudioItems(changes[key].newValue);
       renderList();
     }
   }
@@ -426,10 +273,6 @@ clearBtn.addEventListener("click", () => {
   })();
 });
 
-void loadConfig()
-  .then((cfg) => {
-    applyTheme(cfg.theme);
-  })
-  .catch(() => {});
+followThemeSetting();
 
 void render();

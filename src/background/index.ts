@@ -1,9 +1,10 @@
-// Manifest V3 service worker: monitors audio requests on the active tab
-// and orchestrates bulk export into a single ZIP archive via the offscreen document.
+// Manifest V3 service worker: wires the chrome.* listeners to the modules that
+// capture audio (network and page), keep each tab's list, and download it.
 
 import { DEFAULT_CONFIG, loadConfig, matchesAllowedHosts, sanitizeConfig } from "../shared/config";
 import {
   BADGE_COLOR,
+  BYTE_RANGE_QUERY_PARAMS,
   CONFIG_STORAGE_KEY,
   CONTEXT_MENU_OPEN_PANEL_ID,
   DEFAULT_AUDIO_EXTENSION,
@@ -13,19 +14,23 @@ import {
   PRODUCT_NAME,
   storageKeyForTab,
 } from "../shared/constants";
+import { guessExtension } from "../shared/audio-format";
+import { timeFields } from "../shared/format";
 import type {
   AudioItem,
   BulkProgressMessage,
   ExtensionConfig,
   GetDataMessage,
   GetDataResponse,
-  NewAudioItem,
   RuntimeMessage,
-  TimeFields,
 } from "../shared/types";
-import { getHeader, guessExtension, isAudioResponse, normalizeUrl } from "./audio-detect";
+import { isAudioResponse } from "./audio-detect";
 import { createBulkRunner, runSingleDownload, type DownloadDeps } from "./bulk";
+import { getHeader, toWholeResourceUrl } from "./http";
 import { saveBytesViaOffscreen } from "./offscreen-client";
+import { createTabItemStore } from "./tab-items";
+
+// --- Settings ---------------------------------------------------------------
 
 let currentConfig: ExtensionConfig = { ...DEFAULT_CONFIG };
 const configReady = loadConfig()
@@ -39,12 +44,11 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   currentConfig = sanitizeConfig(changes[CONFIG_STORAGE_KEY].newValue);
 });
 
+// --- Captured clips of each tab ---------------------------------------------
+
 async function updateBadge(tabId: number, count: number): Promise<void> {
   try {
-    await chrome.action.setBadgeText({
-      tabId,
-      text: count > 0 ? String(count) : "",
-    });
+    await chrome.action.setBadgeText({ tabId, text: count > 0 ? String(count) : "" });
     if (count > 0) {
       await chrome.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLOR });
     }
@@ -53,53 +57,14 @@ async function updateBadge(tabId: number, count: number): Promise<void> {
   }
 }
 
-// Serialization queue to prevent concurrent writes from overwriting session storage
-let queue: Promise<void> = Promise.resolve();
-function enqueue(fn: () => Promise<void>): Promise<void> {
-  queue = queue.then(fn).catch(() => {});
-  return queue;
-}
+const tabItems = createTabItemStore(chrome.storage.session, {
+  maxItems: () => currentConfig.maxItemsPerTab,
+  onCountChanged: updateBadge,
+});
 
-function timeFields(): TimeFields {
-  const now = new Date();
-  return {
-    time: now.toLocaleTimeString("en-GB", {
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    }),
-    stamp: now.toISOString().replace(/[-:T]/g, "").slice(0, 14),
-  };
-}
-
-async function getTabItems(tabId: number): Promise<AudioItem[]> {
-  const storageKey = storageKeyForTab(tabId);
-  const data = await chrome.storage.session.get(storageKey);
-  const raw: unknown = data[storageKey];
-  return Array.isArray(raw) ? (raw as AudioItem[]) : [];
-}
-
-// item.key deduplicates entries; if an item already exists, only update its size
-function addItem(tabId: number, item: NewAudioItem): Promise<void> {
-  return enqueue(async () => {
-    const storageKey = storageKeyForTab(tabId);
-    const list = await getTabItems(tabId);
-
-    const existing = list.find((it) => it.key === item.key);
-    if (existing) {
-      if (item.size) existing.size = item.size;
-    } else {
-      const entry: AudioItem = { ...item, ...timeFields() };
-      list.unshift(entry);
-      if (list.length > currentConfig.maxItemsPerTab) {
-        list.length = currentConfig.maxItemsPerTab;
-      }
-    }
-
-    await chrome.storage.session.set({ [storageKey]: list });
-    await updateBadge(tabId, list.length);
-  });
-}
+chrome.tabs.onRemoved.addListener((tabId) => {
+  void chrome.storage.session.remove(storageKeyForTab(tabId));
+});
 
 // Source 1: network requests (unencrypted audio: videos, legacy voice notes, etc.)
 chrome.webRequest.onHeadersReceived.addListener(
@@ -116,12 +81,13 @@ chrome.webRequest.onHeadersReceived.addListener(
     // Ignore tiny probes smaller than the configured minimum size
     if (contentLength > 0 && contentLength < currentConfig.minAudioSizeBytes) return;
 
-    const cleanUrl = normalizeUrl(details.url);
-    void addItem(details.tabId, {
-      key: cleanUrl,
+    // One entry per clip: every DASH segment maps to the whole file, which is what gets downloaded
+    const url = toWholeResourceUrl(details.url, BYTE_RANGE_QUERY_PARAMS);
+    void tabItems.add(details.tabId, {
+      key: url,
       source: "net",
-      url: cleanUrl,
-      ext: guessExtension(cleanUrl, contentType),
+      url,
+      ext: guessExtension(contentType, url),
       contentType: contentType || DEFAULT_AUDIO_MIME,
       size: contentLength,
     });
@@ -136,41 +102,23 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage | undefined, sender) =
   if (!currentConfig.capturePage) return;
   if (sender.tab.url && !matchesAllowedHosts(sender.tab.url, currentConfig.allowedHosts)) return;
 
-  const it = msg.item;
+  const { item } = msg;
   const frameId = sender.frameId ?? 0;
-
-  void addItem(sender.tab.id, {
-    key: `page:${frameId}:${it.id}`,
+  void tabItems.add(sender.tab.id, {
+    key: `page:${frameId}:${item.id}`,
     source: "page",
-    id: it.id,
+    id: item.id,
     frameId,
-    via: it.via,
-    ext: it.ext || DEFAULT_AUDIO_EXTENSION,
-    contentType: it.mime || DEFAULT_AUDIO_MIME,
-    size: it.size || 0,
+    via: item.via,
+    ext: item.ext || DEFAULT_AUDIO_EXTENSION,
+    contentType: item.mime || DEFAULT_AUDIO_MIME,
+    size: item.size,
   });
 });
 
-function markItemsDownloaded(tabId: number, keys: string[]): Promise<void> {
-  if (keys.length === 0) return Promise.resolve();
-  const keySet = new Set(keys);
-  return enqueue(async () => {
-    const storageKey = storageKeyForTab(tabId);
-    const list = await getTabItems(tabId);
-    let changed = false;
-    for (const item of list) {
-      if (keySet.has(item.key) && !item.downloaded) {
-        item.downloaded = true;
-        changed = true;
-      }
-    }
-    if (changed) {
-      await chrome.storage.session.set({ [storageKey]: list });
-    }
-  });
-}
+// --- Context menu: opens the side panel -------------------------------------
 
-function registerContextMenu(): void {
+chrome.runtime.onInstalled.addListener(() => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({
       id: CONTEXT_MENU_OPEN_PANEL_ID,
@@ -178,10 +126,6 @@ function registerContextMenu(): void {
       contexts: ["page", "audio", "video"],
     });
   });
-}
-
-chrome.runtime.onInstalled.addListener(() => {
-  registerContextMenu();
 });
 
 chrome.contextMenus.onClicked.addListener((info, tab) => {
@@ -189,13 +133,7 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
   void chrome.sidePanel.open({ windowId: tab.windowId }).catch(() => {});
 });
 
-chrome.tabs.onRemoved.addListener((tabId) => {
-  void chrome.storage.session.remove(storageKeyForTab(tabId));
-});
-
-// ---------------------------------------------------------------------------
-// Bulk download: pack everything into a single .zip archive via the offscreen
-// document (one "Save as" dialog, and continues running even if the popup closes)
+// --- Downloads: run here, not in the popup, which closes when it loses focus --
 
 async function fetchItemBytes(tabId: number, item: AudioItem): Promise<Uint8Array> {
   let url: string;
@@ -206,19 +144,14 @@ async function fetchItemBytes(tabId: number, item: AudioItem): Promise<Uint8Arra
       req,
       { frameId: item.frameId }
     );
-
-    if (!res || res.error || !res.dataUrl) {
-      throw new Error(res?.error ?? "no response from page");
-    }
+    if (!res?.dataUrl) throw new Error(res?.error ?? "no response from page");
     url = res.dataUrl;
   } else {
     url = item.url;
   }
 
   const response = await fetch(url, { credentials: "include" });
-  if (!response.ok) {
-    throw new Error(`HTTP ${response.status}`);
-  }
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
 }
 
@@ -229,7 +162,7 @@ function sendProgress(tabId: number, text: string, done = false): void {
 
 function buildDownloadDeps(): DownloadDeps {
   return {
-    getItems: getTabItems,
+    getItems: tabItems.get,
     fetchBytes: fetchItemBytes,
     saveBytes: saveBytesViaOffscreen,
     downloadUrl: async (url, filename) => {
@@ -237,31 +170,20 @@ function buildDownloadDeps(): DownloadDeps {
       await chrome.downloads.download({ url, filename, saveAs: false });
     },
     progress: sendProgress,
-    stamp: () => timeFields().stamp,
+    stamp: () => timeFields(new Date()).stamp,
     fetchTimeoutMs: currentConfig.fetchTimeoutMs,
     filenamePrefix: currentConfig.filenamePrefix,
     saveAsBulk: currentConfig.saveAsBulk,
-    markDownloaded: markItemsDownloaded,
+    markDownloaded: tabItems.markDownloaded,
   };
 }
 
-let bulkRunning = false;
+// Created once: it refuses a second bulk download while one is running
+const startBulk = createBulkRunner(buildDownloadDeps);
 
 chrome.runtime.onMessage.addListener((msg: RuntimeMessage | undefined, _sender, sendResponse) => {
   if (msg?.type === MSG_TYPE.BULK_DOWNLOAD) {
-    void configReady.then(async () => {
-      if (bulkRunning) {
-        sendProgress(msg.tabId, "A bulk download is already running, please wait.", true);
-        return;
-      }
-      bulkRunning = true;
-      try {
-        const startBulk = createBulkRunner(buildDownloadDeps());
-        await startBulk(msg.tabId, msg.targets);
-      } finally {
-        bulkRunning = false;
-      }
-    });
+    void configReady.then(() => startBulk(msg.tabId, msg.targets));
     return;
   }
   if (msg?.type === MSG_TYPE.DOWNLOAD_ONE) {

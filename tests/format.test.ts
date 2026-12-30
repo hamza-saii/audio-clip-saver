@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatDuration, matchesClipFilter, uniqueExtensions } from "../src/shared/format";
+import {
+  clipInfoText,
+  clipOrigin,
+  formatDuration,
+  formatSize,
+  matchesClipFilter,
+  timeFields,
+  toAudioItems,
+  uniqueExtensions,
+} from "../src/shared/format";
 import type { AudioItem } from "../src/shared/types";
 
 const ITEMS: AudioItem[] = [
@@ -61,4 +70,41 @@ test("matchesClipFilter filters by extension and source", () => {
 
 test("uniqueExtensions returns sorted unique lowercase extensions", () => {
   assert.deepEqual(uniqueExtensions(ITEMS), ["m4a", "mp3"]);
+});
+
+test("timeFields: list time and a UTC stamp for file names", () => {
+  const fields = timeFields(new Date("2026-12-29T09:05:07Z"));
+  assert.equal(fields.stamp, "20261229090507");
+  assert.match(fields.time, /^\d{2}:05:07$/);
+});
+
+test("toAudioItems: anything that is not a list is empty", () => {
+  assert.deepEqual(toAudioItems(undefined), []);
+  assert.deepEqual(toAudioItems({ a: 1 }), []);
+  assert.equal(toAudioItems([{ key: "a" }]).length, 1);
+});
+
+test("formatSize: KB under 1 MB, MB with two decimals, empty when unknown", () => {
+  assert.equal(formatSize(0), "");
+  assert.equal(formatSize(421888), "412 KB");
+  assert.equal(formatSize(1300234), "1.24 MB");
+});
+
+test("clipOrigin: network, video (MSE) or page", () => {
+  const [page, net, mse] = ["blob", "net", "mse"].map((kind) =>
+    ITEMS.find((it) =>
+      kind === "net" ? it.source === "net" : it.source === "page" && it.via === kind
+    )
+  );
+  assert.ok(page && net && mse, "fixtures cover the three origins");
+  assert.equal(clipOrigin(page), "page");
+  assert.equal(clipOrigin(net), "network");
+  assert.equal(clipOrigin(mse), "video");
+});
+
+test("clipInfoText: number, time, format, size, origin and duration; empty parts skipped", () => {
+  const item = { ...ITEMS[0], time: "14:22:08", ext: "m4a", size: 421888 };
+  const origin = clipOrigin(item);
+  assert.equal(clipInfoText(item, 3, "0:18"), `#3 · 14:22:08 · M4A · 412 KB · ${origin} · 0:18`);
+  assert.equal(clipInfoText({ ...item, size: 0 }, 3), `#3 · 14:22:08 · M4A · ${origin}`);
 });

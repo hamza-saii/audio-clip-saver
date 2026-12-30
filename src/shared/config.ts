@@ -27,7 +27,22 @@ export const DEFAULT_CONFIG: ExtensionConfig = {
 
 const VALID_THEMES = new Set<ThemeMode>(["system", "dark", "light"]);
 
-function clampInt(value: unknown, fallback: number, min: number, max: number): number {
+/** Accepted range of each numeric setting: stored values outside it are clamped. */
+export const CONFIG_LIMITS = {
+  maxItemsPerTab: { min: 1, max: 200 },
+  minAudioSizeBytes: { min: 0, max: 10 * 1024 * 1024 },
+  fetchTimeoutMs: { min: 1000, max: 300_000 },
+} as const;
+
+function booleanOr(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function clampInt(
+  value: unknown,
+  fallback: number,
+  { min, max }: { readonly min: number; readonly max: number }
+): number {
   if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, Math.round(value)));
 }
@@ -64,23 +79,25 @@ export function sanitizeConfig(raw: unknown): ExtensionConfig {
       input.excludedUrlPatterns,
       DEFAULT_CONFIG.excludedUrlPatterns
     ),
-    captureNetwork:
-      typeof input.captureNetwork === "boolean"
-        ? input.captureNetwork
-        : DEFAULT_CONFIG.captureNetwork,
-    capturePage:
-      typeof input.capturePage === "boolean" ? input.capturePage : DEFAULT_CONFIG.capturePage,
-    maxItemsPerTab: clampInt(input.maxItemsPerTab, DEFAULT_CONFIG.maxItemsPerTab, 1, 200),
+    captureNetwork: booleanOr(input.captureNetwork, DEFAULT_CONFIG.captureNetwork),
+    capturePage: booleanOr(input.capturePage, DEFAULT_CONFIG.capturePage),
+    maxItemsPerTab: clampInt(
+      input.maxItemsPerTab,
+      DEFAULT_CONFIG.maxItemsPerTab,
+      CONFIG_LIMITS.maxItemsPerTab
+    ),
     minAudioSizeBytes: clampInt(
       input.minAudioSizeBytes,
       DEFAULT_CONFIG.minAudioSizeBytes,
-      0,
-      10 * 1024 * 1024
+      CONFIG_LIMITS.minAudioSizeBytes
     ),
-    fetchTimeoutMs: clampInt(input.fetchTimeoutMs, DEFAULT_CONFIG.fetchTimeoutMs, 1000, 300_000),
+    fetchTimeoutMs: clampInt(
+      input.fetchTimeoutMs,
+      DEFAULT_CONFIG.fetchTimeoutMs,
+      CONFIG_LIMITS.fetchTimeoutMs
+    ),
     filenamePrefix: sanitizeFilenamePrefix(input.filenamePrefix),
-    saveAsBulk:
-      typeof input.saveAsBulk === "boolean" ? input.saveAsBulk : DEFAULT_CONFIG.saveAsBulk,
+    saveAsBulk: booleanOr(input.saveAsBulk, DEFAULT_CONFIG.saveAsBulk),
     theme,
   };
 }
@@ -107,12 +124,24 @@ export function matchesHostPattern(url: string, pattern: string): boolean {
     return host === bare || host.endsWith(`.${bare}`);
   }
 
-  const escaped = trimmed.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
-  try {
-    return new RegExp(`^${escaped}$`, "i").test(url);
-  } catch {
-    return false;
+  return matchPatternRegExp(trimmed)?.test(url) ?? false;
+}
+
+// Patterns are checked on every monitored network request: each is compiled once
+const compiledPatterns = new Map<string, RegExp | null>();
+
+function matchPatternRegExp(pattern: string): RegExp | null {
+  let re = compiledPatterns.get(pattern);
+  if (re === undefined) {
+    const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*");
+    try {
+      re = new RegExp(`^${escaped}$`, "i");
+    } catch {
+      re = null;
+    }
+    compiledPatterns.set(pattern, re);
   }
+  return re;
 }
 
 export function matchesAllowedHosts(url: string, allowedHosts: readonly string[]): boolean {
@@ -137,6 +166,19 @@ export function resolveEffectiveTheme(mode: ThemeMode): "dark" | "light" {
 
 export function applyTheme(mode: ThemeMode): void {
   document.documentElement.dataset.theme = resolveEffectiveTheme(mode);
+}
+
+/** Applies the stored theme to this page now, and again whenever the setting changes. */
+export function followThemeSetting(): void {
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "sync" || !(CONFIG_STORAGE_KEY in changes)) return;
+    applyTheme(sanitizeConfig(changes[CONFIG_STORAGE_KEY].newValue).theme);
+  });
+  void loadConfig()
+    .then((cfg) => {
+      applyTheme(cfg.theme);
+    })
+    .catch(() => {});
 }
 
 export async function loadConfig(): Promise<ExtensionConfig> {

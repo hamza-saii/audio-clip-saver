@@ -2,6 +2,7 @@
 // Kept free of DOM and chrome.* so they can be unit-tested.
 
 import { MSG_TYPE } from "../shared/constants";
+import { errorMessage } from "../shared/errors";
 import type { BulkDownloadMessage } from "../shared/types";
 
 export type ViewMode = "popup" | "panel";
@@ -35,9 +36,7 @@ export function createSidePanelOpener(deps: SidePanelOpenerDeps): () => void {
       return;
     }
     deps.open(windowId).then(deps.onOpened, (err: unknown) => {
-      deps.onError(
-        `Could not open the side panel: ${err instanceof Error ? err.message : String(err)}`
-      );
+      deps.onError(`Could not open the side panel: ${errorMessage(err)}`);
     });
   };
 }

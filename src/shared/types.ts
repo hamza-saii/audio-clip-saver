@@ -4,6 +4,7 @@ import type {
   MSG_TYPE,
   OFFSCREEN_MSG_TYPE,
   OFFSCREEN_TARGET,
+  POST_MSG_TYPE,
 } from "./constants";
 
 export type AudioCaptureVia = "blob" | "media-src" | "mse";
@@ -126,14 +127,14 @@ export type RuntimeMessage =
 export type OffscreenMessage =
   | {
       target: typeof OFFSCREEN_TARGET;
-      type: typeof OFFSCREEN_MSG_TYPE.ZIP_CHUNK;
+      type: typeof OFFSCREEN_MSG_TYPE.CHUNK;
       jobId: string;
       index: number;
       chunk: string;
     }
   | {
       target: typeof OFFSCREEN_TARGET;
-      type: typeof OFFSCREEN_MSG_TYPE.ZIP_FINISH;
+      type: typeof OFFSCREEN_MSG_TYPE.FINISH;
       jobId: string;
       mime: string;
     }
@@ -148,13 +149,13 @@ export type OffscreenResponse = { ok: true; url?: string } | { ok: false; error:
 // Messages exchanged via window.postMessage between hook.ts and bridge.ts
 export interface HookFoundPostMessage {
   source: typeof HOOK_SOURCE_TAG;
-  type: "found";
+  type: typeof POST_MSG_TYPE.FOUND;
   item: PageAudioMeta;
 }
 
 export interface HookDataPostMessage {
   source: typeof HOOK_SOURCE_TAG;
-  type: "data";
+  type: typeof POST_MSG_TYPE.DATA;
   reqId: string;
   dataUrl?: string;
   error?: string;
@@ -162,7 +163,7 @@ export interface HookDataPostMessage {
 
 export interface BridgeGetPostMessage {
   source: typeof BRIDGE_SOURCE_TAG;
-  type: "get";
+  type: typeof POST_MSG_TYPE.GET;
   id: string;
   reqId: string;
 }

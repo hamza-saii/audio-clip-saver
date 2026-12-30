@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { beforeEach, test } from "node:test";
 import { createOffscreenHandler } from "../src/offscreen/handler";
+import { ZIP_MIME } from "../src/shared/constants";
 import type { OffscreenMessage, OffscreenResponse } from "../src/shared/types";
 import { randomBytes } from "./helpers/zip-reader";
 
@@ -59,7 +60,7 @@ function installChrome() {
       sendMessage: async (msg: OffscreenMessage): Promise<OffscreenResponse> => {
         assert.ok(fake.docOpen, "message sent while the offscreen document is closed");
         fake.messages.push(msg);
-        if (msg.type === "zipChunk" && msg.index === fake.failChunkIndex) {
+        if (msg.type === "chunk" && msg.index === fake.failChunkIndex) {
           throw new Error("Receiving end does not exist");
         }
         return handle(msg);
@@ -105,9 +106,9 @@ beforeEach(installChrome);
 const client = () => import("../src/background/offscreen-client");
 
 test("large ZIP (> 2 MB) is downloaded through blob:, never data:, bytes intact", async () => {
-  const { saveZipViaOffscreen } = await client();
+  const { saveBytesViaOffscreen } = await client();
   const zip = randomBytes(7 * 1024 * 1024 + 5);
-  await saveZipViaOffscreen(zip, "audio-clip-x.zip");
+  await saveBytesViaOffscreen(zip, "audio-clip-x.zip", ZIP_MIME, true);
 
   assert.equal(fake.downloads.length, 1, "a single download");
   const dl = fake.downloads[0];
@@ -115,7 +116,7 @@ test("large ZIP (> 2 MB) is downloaded through blob:, never data:, bytes intact"
   assert.equal(dl.filename, "audio-clip-x.zip");
   assert.equal(dl.saveAs, true);
   assert.deepEqual(fake.blobBytes.get(dl.url), zip, "downloaded bytes match the archive");
-  assert.ok(fake.messages.filter((m) => m.type === "zipChunk").length > 1, "sent in chunks");
+  assert.ok(fake.messages.filter((m) => m.type === "chunk").length > 1, "sent in chunks");
 });
 
 test("single file: blob: URL, given MIME type and saveAs: false", async () => {
@@ -129,37 +130,45 @@ test("single file: blob: URL, given MIME type and saveAs: false", async () => {
 });
 
 test("cleanup: URL revoked and document closed AFTER the download ends", async () => {
-  const { saveZipViaOffscreen } = await client();
-  await saveZipViaOffscreen(randomBytes(1000), "a.zip");
+  const { saveBytesViaOffscreen } = await client();
+  await saveBytesViaOffscreen(randomBytes(1000), "a.zip", ZIP_MIME, true);
   assert.deepEqual(fake.revoked, [fake.downloads[0].url]);
   assert.equal(fake.closed, 1);
 });
 
 test("cleanup even when chrome.downloads.download throws", async () => {
-  const { saveZipViaOffscreen } = await client();
+  const { saveBytesViaOffscreen } = await client();
   fake.downloadShouldThrow = true;
-  await assert.rejects(saveZipViaOffscreen(randomBytes(1000), "a.zip"));
+  await assert.rejects(saveBytesViaOffscreen(randomBytes(1000), "a.zip", ZIP_MIME, true));
   assert.equal(fake.revoked.length, 1);
   assert.equal(fake.closed, 1);
 });
 
 test("a cancelled 'Save as' dialog is an error, not a success", async () => {
-  const { saveZipViaOffscreen } = await client();
+  const { saveBytesViaOffscreen } = await client();
   fake.endState = { state: "interrupted", error: "USER_CANCELED" };
-  await assert.rejects(saveZipViaOffscreen(randomBytes(1000), "a.zip"), /cancelled/);
+  await assert.rejects(
+    saveBytesViaOffscreen(randomBytes(1000), "a.zip", ZIP_MIME, true),
+    /cancelled/
+  );
   assert.equal(fake.closed, 1);
 });
 
 test("an interrupted download (disk full...) is an error with its reason", async () => {
-  const { saveZipViaOffscreen } = await client();
+  const { saveBytesViaOffscreen } = await client();
   fake.endState = { state: "interrupted", error: "FILE_NO_SPACE" };
-  await assert.rejects(saveZipViaOffscreen(randomBytes(1000), "a.zip"), /FILE_NO_SPACE/);
+  await assert.rejects(
+    saveBytesViaOffscreen(randomBytes(1000), "a.zip", ZIP_MIME, true),
+    /FILE_NO_SPACE/
+  );
 });
 
 test("the document is closed when sending a chunk fails halfway", async () => {
-  const { saveZipViaOffscreen } = await client();
+  const { saveBytesViaOffscreen } = await client();
   fake.failChunkIndex = 1;
-  await assert.rejects(saveZipViaOffscreen(randomBytes(7 * 1024 * 1024), "a.zip"));
+  await assert.rejects(
+    saveBytesViaOffscreen(randomBytes(7 * 1024 * 1024), "a.zip", ZIP_MIME, true)
+  );
   assert.equal(fake.downloads.length, 0);
   assert.equal(fake.closed, 1);
   assert.equal(fake.docOpen, false);

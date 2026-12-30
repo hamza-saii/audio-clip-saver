@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { isAudioResponse } from "../src/background/audio-detect";
 import {
+  CONFIG_LIMITS,
   DEFAULT_CONFIG,
   isExcludedUrl,
   matchesAllowedHosts,
@@ -51,4 +52,32 @@ test("isExcludedUrl and isAudioResponse respect custom exclusions", () => {
   assert.equal(isExcludedUrl("https://a.com/ui/click.mp3", ["/ui/"]), true);
   assert.equal(isAudioResponse("https://a.com/custom/sfx.mp3", "audio/mpeg", ["/custom/"]), false);
   assert.equal(isAudioResponse("https://a.com/voice.mp3", "audio/mpeg", ["/custom/"]), true);
+});
+
+test("sanitizeConfig: every numeric setting is clamped to CONFIG_LIMITS", () => {
+  const low = sanitizeConfig({ maxItemsPerTab: -5, minAudioSizeBytes: -1, fetchTimeoutMs: 0 });
+  const high = sanitizeConfig({
+    maxItemsPerTab: 1e9,
+    minAudioSizeBytes: 1e12,
+    fetchTimeoutMs: 1e9,
+  });
+  for (const key of Object.keys(CONFIG_LIMITS) as (keyof typeof CONFIG_LIMITS)[]) {
+    assert.equal(low[key], CONFIG_LIMITS[key].min, `${key} min`);
+    assert.equal(high[key], CONFIG_LIMITS[key].max, `${key} max`);
+  }
+});
+
+test("sanitizeConfig: non-boolean flags fall back to the defaults", () => {
+  const cfg = sanitizeConfig({ captureNetwork: "no", capturePage: 0, saveAsBulk: null });
+  assert.equal(cfg.captureNetwork, DEFAULT_CONFIG.captureNetwork);
+  assert.equal(cfg.capturePage, DEFAULT_CONFIG.capturePage);
+  assert.equal(cfg.saveAsBulk, DEFAULT_CONFIG.saveAsBulk);
+});
+
+test("matchesHostPattern: a compiled pattern gives the same answer on every call", () => {
+  const pattern = "*://*.fbcdn.net/*";
+  for (let i = 0; i < 3; i++) {
+    assert.equal(matchesHostPattern("https://video.xx.fbcdn.net/v/a.mp4", pattern), true);
+    assert.equal(matchesHostPattern("https://evil.example/fbcdn.net", pattern), false);
+  }
 });

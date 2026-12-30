@@ -1,6 +1,7 @@
 // Entry point for the offscreen document (see offscreen-client.ts in the service worker).
 
 import { OFFSCREEN_TARGET } from "../shared/constants";
+import { errorMessage } from "../shared/errors";
 import type { OffscreenMessage } from "../shared/types";
 import { createOffscreenHandler } from "./handler";
 
@@ -17,6 +18,6 @@ chrome.runtime.onMessage.addListener((msg: unknown, _sender, sendResponse) => {
   try {
     sendResponse(handle(msg as OffscreenMessage));
   } catch (err) {
-    sendResponse({ ok: false, error: err instanceof Error ? err.message : String(err) });
+    sendResponse({ ok: false, error: errorMessage(err) });
   }
 });

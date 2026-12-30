@@ -3,6 +3,7 @@
 
 import { DEFAULT_FILENAME_PREFIX, FETCH_TIMEOUT_MS, ZIP_MIME } from "../shared/constants";
 import type { AudioItem, DownloadOneResponse, DownloadTarget } from "../shared/types";
+import { errorMessage } from "../shared/errors";
 import { buildZip, type ZipEntry } from "./zip";
 
 export interface DownloadDeps {
@@ -55,10 +56,6 @@ function fetchWithTimeout(tabId: number, item: AudioItem, deps: DownloadDeps): P
     deps.fetchTimeoutMs ?? FETCH_TIMEOUT_MS,
     "fetching audio"
   );
-}
-
-function errorMessage(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
 }
 
 export async function runBulkDownload(
@@ -129,10 +126,14 @@ async function markSaved(tabId: number, keys: string[], deps: DownloadDeps): Pro
   }
 }
 
-/** Runs one bulk download at a time and tells the caller when one is already running. */
-export function createBulkRunner(deps: DownloadDeps) {
+/**
+ * Runs one bulk download at a time and tells the caller when one is already running.
+ * Create it once: `getDeps` is called for each run, so settings changed meanwhile apply.
+ */
+export function createBulkRunner(getDeps: () => DownloadDeps) {
   let running = false;
   return async function start(tabId: number, targets: DownloadTarget[]): Promise<void> {
+    const deps = getDeps();
     if (running) {
       deps.progress(tabId, "A bulk download is already running, please wait.", true);
       return;

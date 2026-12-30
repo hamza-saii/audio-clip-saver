@@ -185,7 +185,7 @@ test("large batch (> 2 MB): the full archive is handed over intact", async () =>
 
 test("runner: a second request while one runs gets an answer for its own tab", async () => {
   const { deps, progress } = makeDeps({ hang: ["page:0:c"] });
-  const start = createBulkRunner(deps);
+  const start = createBulkRunner(() => deps);
   const first = start(1, allTargets());
   await start(2, allTargets());
   const busy = progress.find((p) => p.tabId === 2);
@@ -201,7 +201,7 @@ test("runner: a second request while one runs gets an answer for its own tab", a
 test("runner: an unexpected error is reported and frees the runner", async () => {
   const { deps, progress } = makeDeps();
   deps.saveBytes = () => Promise.reject(new Error("download cancelled"));
-  const start = createBulkRunner(deps);
+  const start = createBulkRunner(() => deps);
   await start(1, allTargets());
   assert.equal(progress.at(-1)!.text, "Error: download cancelled");
   deps.saveBytes = async () => {};
@@ -282,4 +282,19 @@ test("a failure to store the saved flag never reports a saved file as an error",
   const res = await runBulkDownload(1, allTargets(), deps);
   assert.deepEqual(res, { saved: 3, failed: [] });
   assert.match(progress.at(-1)!.text, /3 audio file\(s\)/);
+});
+
+test("runner: each run reads the current settings", async () => {
+  const { deps } = makeDeps();
+  const names: string[] = [];
+  deps.saveBytes = async (_bytes, filename) => {
+    names.push(filename);
+  };
+  let prefix = "first";
+  const start = createBulkRunner(() => ({ ...deps, filenamePrefix: prefix }));
+  await start(1, [{ key: "page:0:a", n: 1 }]);
+  prefix = "second";
+  await start(1, [{ key: "page:0:a", n: 1 }]);
+  assert.match(names[0], /^first-/);
+  assert.match(names[1], /^second-/);
 });

@@ -1,6 +1,6 @@
 // Isolated-world content script: relays messages between hook.ts (page) and the extension.
 
-import { BRIDGE_SOURCE_TAG, MSG_TYPE } from "../shared/constants";
+import { BRIDGE_SOURCE_TAG, MSG_TYPE, POST_MSG_TYPE } from "../shared/constants";
 import type {
   BridgeGetPostMessage,
   GetDataMessage,
@@ -25,10 +25,10 @@ window.addEventListener("message", (e: MessageEvent<unknown>) => {
   }
 
   // Only answers to a request made by this bridge: an unknown reqId is ignored
-  if (!pending.has(msg.reqId)) return;
-  const cb = pending.get(msg.reqId);
+  const respond = pending.get(msg.reqId);
+  if (!respond) return;
   pending.delete(msg.reqId);
-  if (typeof cb === "function") cb(msg.response);
+  respond(msg.response);
 });
 
 chrome.runtime.onMessage.addListener(
@@ -44,7 +44,7 @@ chrome.runtime.onMessage.addListener(
 
     const outgoing: BridgeGetPostMessage = {
       source: BRIDGE_SOURCE_TAG,
-      type: "get",
+      type: POST_MSG_TYPE.GET,
       id: msg.id,
       reqId,
     };
