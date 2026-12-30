@@ -2,28 +2,25 @@
 
 import { applyTheme, DEFAULT_CONFIG, loadConfig, saveConfig } from "../shared/config";
 import { WHATS_NEW_PATH } from "../shared/constants";
+import { requiredElement } from "../shared/dom";
+import { errorMessage } from "../shared/errors";
 import type { ExtensionConfig, ThemeMode } from "../shared/types";
+import { createSettingsActions } from "./settings-actions";
 
-function getEl(id: string): HTMLElement {
-  const el = document.getElementById(id);
-  if (!el) throw new Error(`Missing element: #${id}`);
-  return el;
-}
-
-const form = getEl("optionsForm") as HTMLFormElement;
-const allowedHostsEl = getEl("allowedHosts") as HTMLTextAreaElement;
-const excludedUrlPatternsEl = getEl("excludedUrlPatterns") as HTMLTextAreaElement;
-const captureNetworkEl = getEl("captureNetwork") as HTMLInputElement;
-const capturePageEl = getEl("capturePage") as HTMLInputElement;
-const maxItemsPerTabEl = getEl("maxItemsPerTab") as HTMLInputElement;
-const minAudioSizeBytesEl = getEl("minAudioSizeBytes") as HTMLInputElement;
-const filenamePrefixEl = getEl("filenamePrefix") as HTMLInputElement;
-const fetchTimeoutMsEl = getEl("fetchTimeoutMs") as HTMLInputElement;
-const saveAsBulkEl = getEl("saveAsBulk") as HTMLInputElement;
-const themeEl = getEl("theme") as HTMLSelectElement;
-const resetBtn = getEl("resetBtn") as HTMLButtonElement;
-const whatsNewBtn = getEl("whatsNewBtn") as HTMLButtonElement;
-const saveStatusEl = getEl("saveStatus");
+const form = requiredElement("optionsForm", HTMLFormElement);
+const allowedHostsEl = requiredElement("allowedHosts", HTMLTextAreaElement);
+const excludedUrlPatternsEl = requiredElement("excludedUrlPatterns", HTMLTextAreaElement);
+const captureNetworkEl = requiredElement("captureNetwork", HTMLInputElement);
+const capturePageEl = requiredElement("capturePage", HTMLInputElement);
+const maxItemsPerTabEl = requiredElement("maxItemsPerTab", HTMLInputElement);
+const minAudioSizeBytesEl = requiredElement("minAudioSizeBytes", HTMLInputElement);
+const filenamePrefixEl = requiredElement("filenamePrefix", HTMLInputElement);
+const fetchTimeoutMsEl = requiredElement("fetchTimeoutMs", HTMLInputElement);
+const saveAsBulkEl = requiredElement("saveAsBulk", HTMLInputElement);
+const themeEl = requiredElement("theme", HTMLSelectElement);
+const resetBtn = requiredElement("resetBtn", HTMLButtonElement);
+const whatsNewBtn = requiredElement("whatsNewBtn", HTMLButtonElement);
+const saveStatusEl = requiredElement("saveStatus");
 
 function parseLines(text: string): string[] {
   return text
@@ -61,14 +58,17 @@ function readForm(): ExtensionConfig {
   };
 }
 
+const STATUS_VISIBLE_MS = 2500;
 let statusTimer: ReturnType<typeof setTimeout> | undefined;
 function showStatus(text: string): void {
   clearTimeout(statusTimer);
   saveStatusEl.textContent = text;
   statusTimer = setTimeout(() => {
     saveStatusEl.textContent = "";
-  }, 2500);
+  }, STATUS_VISIBLE_MS);
 }
+
+const settings = createSettingsActions({ save: saveConfig, populate: populateForm, showStatus });
 
 themeEl.addEventListener("change", () => {
   applyTheme(themeEl.value as ThemeMode);
@@ -76,26 +76,19 @@ themeEl.addEventListener("change", () => {
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  void (async () => {
-    const saved = await saveConfig(readForm());
-    populateForm(saved);
-    showStatus("Settings saved.");
-  })();
+  void settings.save(readForm());
 });
 
 resetBtn.addEventListener("click", () => {
-  void (async () => {
-    const saved = await saveConfig(DEFAULT_CONFIG);
-    populateForm(saved);
-    showStatus("Defaults restored.");
-  })();
+  void settings.reset(DEFAULT_CONFIG);
 });
 
 whatsNewBtn.addEventListener("click", () => {
   void chrome.tabs.create({ url: chrome.runtime.getURL(WHATS_NEW_PATH) });
 });
 
-void (async () => {
-  const config = await loadConfig();
-  populateForm(config);
-})();
+void loadConfig()
+  .then(populateForm)
+  .catch((err: unknown) => {
+    showStatus(`Could not load the settings: ${errorMessage(err)}`);
+  });

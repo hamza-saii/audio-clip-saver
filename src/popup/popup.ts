@@ -2,13 +2,9 @@
 // filtering, duration display, saved badges, preview, and download actions.
 // The side panel loads the same script from sidepanel.html (<body data-view="panel">).
 
-import { applyTheme, loadConfig, sanitizeConfig } from "../shared/config";
-import {
-  CONFIG_STORAGE_KEY,
-  MSG_TYPE,
-  storageKeyForTab,
-  WHATS_NEW_PATH,
-} from "../shared/constants";
+import { followThemeSetting } from "../shared/config";
+import { MSG_TYPE, storageKeyForTab, WHATS_NEW_PATH } from "../shared/constants";
+import { requiredElement } from "../shared/dom";
 import { toAudioItems, uniqueExtensions, type SourceFilter } from "../shared/format";
 import type {
   AudioItem,
@@ -22,25 +18,19 @@ import { ClipCardCache, type ShownClip } from "./clip-cards";
 import { createClipCardView, type DomClipCard } from "./clip-card-view";
 import { buildBulkRequest, createSidePanelOpener, viewModeOf } from "./view";
 
-function getRequiredElement(id: string): HTMLElement {
-  const el = document.getElementById(id);
-  if (!el) throw new Error(`Missing element: #${id}`);
-  return el;
-}
-
-const listEl = getRequiredElement("list") as HTMLDivElement;
-const noticeEl = getRequiredElement("notice") as HTMLDivElement;
-const filtersEl = getRequiredElement("filters") as HTMLDivElement;
-const extFilterEl = getRequiredElement("extFilter") as HTMLSelectElement;
-const sourceFilterEl = getRequiredElement("sourceFilter") as HTMLSelectElement;
-const bulkEl = getRequiredElement("bulk") as HTMLDivElement;
-const checkAll = getRequiredElement("checkAll") as HTMLInputElement;
-const dlAllBtn = getRequiredElement("dlAllBtn") as HTMLButtonElement;
-const bulkStatus = getRequiredElement("bulkStatus");
-const clearBtn = getRequiredElement("clearBtn") as HTMLButtonElement;
-const optionsBtn = getRequiredElement("optionsBtn") as HTMLButtonElement;
-const sidePanelBtn = getRequiredElement("sidePanelBtn") as HTMLButtonElement;
-const whatsNewBtn = getRequiredElement("whatsNewBtn") as HTMLButtonElement;
+const listEl = requiredElement("list", HTMLDivElement);
+const noticeEl = requiredElement("notice", HTMLDivElement);
+const filtersEl = requiredElement("filters", HTMLDivElement);
+const extFilterEl = requiredElement("extFilter", HTMLSelectElement);
+const sourceFilterEl = requiredElement("sourceFilter", HTMLSelectElement);
+const bulkEl = requiredElement("bulk", HTMLDivElement);
+const checkAll = requiredElement("checkAll", HTMLInputElement);
+const dlAllBtn = requiredElement("dlAllBtn", HTMLButtonElement);
+const bulkStatus = requiredElement("bulkStatus");
+const clearBtn = requiredElement("clearBtn", HTMLButtonElement);
+const optionsBtn = requiredElement("optionsBtn", HTMLButtonElement);
+const sidePanelBtn = requiredElement("sidePanelBtn", HTMLButtonElement);
+const whatsNewBtn = requiredElement("whatsNewBtn", HTMLButtonElement);
 
 const viewMode = viewModeOf(document.body.dataset.view);
 
@@ -232,10 +222,6 @@ chrome.runtime.onMessage.addListener((msg: RuntimeMessage | undefined) => {
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === "sync" && CONFIG_STORAGE_KEY in changes) {
-    applyTheme(sanitizeConfig(changes[CONFIG_STORAGE_KEY].newValue).theme);
-    return;
-  }
   if (areaName === "session" && shownTabId !== null) {
     const key = storageKeyForTab(shownTabId);
     if (key in changes) {
@@ -287,10 +273,6 @@ clearBtn.addEventListener("click", () => {
   })();
 });
 
-void loadConfig()
-  .then((cfg) => {
-    applyTheme(cfg.theme);
-  })
-  .catch(() => {});
+followThemeSetting();
 
 void render();

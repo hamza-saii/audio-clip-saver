@@ -2,17 +2,11 @@
 // and upcoming ones, and the planned roadmap. The version comes from the manifest
 // (bumped by release-please), never from a constant that a release could forget.
 
-import { applyTheme, loadConfig, sanitizeConfig } from "../shared/config";
-import { CONFIG_STORAGE_KEY } from "../shared/constants";
+import { followThemeSetting } from "../shared/config";
+import { requiredElement } from "../shared/dom";
 import { featuresByStatus, PLANNED_GROUPS } from "../shared/roadmap";
 
 const RELEASES_URL = "https://github.com/hamza-saii/audio-clip-saver/releases";
-
-function getEl(id: string): HTMLElement {
-  const el = document.getElementById(id);
-  if (!el) throw new Error(`Missing element: #${id}`);
-  return el;
-}
 
 function fillList(listEl: HTMLElement, items: readonly string[]): void {
   listEl.replaceChildren(
@@ -57,20 +51,20 @@ function render(): void {
   const version = chrome.runtime.getManifest().version;
   const { current, shipped, upcoming } = featuresByStatus(version);
 
-  getEl("releaseTitle").textContent = `What's New in v${version}`;
-  getEl("releaseBadge").textContent = "Installed";
+  requiredElement("releaseTitle").textContent = `What's New in v${version}`;
+  requiredElement("releaseBadge").textContent = "Installed";
   const notesLink = document.createElement("a");
   notesLink.href = RELEASES_URL;
   notesLink.target = "_blank";
   notesLink.rel = "noopener noreferrer";
   notesLink.textContent = "Full release notes on GitHub";
-  getEl("releaseMeta").replaceChildren(notesLink);
+  requiredElement("releaseMeta").replaceChildren(notesLink);
   fillList(
-    getEl("releaseHighlights"),
+    requiredElement("releaseHighlights"),
     current.length > 0 ? current : ["Fixes and improvements: see the release notes."]
   );
 
-  const container = getEl("roadmapContainer");
+  const container = requiredElement("roadmapContainer");
   container.replaceChildren();
   renderGroup(container, {
     id: "unreleased",
@@ -87,19 +81,9 @@ function render(): void {
   for (const group of PLANNED_GROUPS) renderGroup(container, group);
 }
 
-getEl("openOptionsBtn").addEventListener("click", () => {
+requiredElement("openOptionsBtn").addEventListener("click", () => {
   void chrome.runtime.openOptionsPage();
 });
 
-chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName !== "sync" || !(CONFIG_STORAGE_KEY in changes)) return;
-  applyTheme(sanitizeConfig(changes[CONFIG_STORAGE_KEY].newValue).theme);
-});
-
-void loadConfig()
-  .then((cfg) => {
-    applyTheme(cfg.theme);
-  })
-  .catch(() => {});
-
+followThemeSetting();
 render();
