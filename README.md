@@ -146,25 +146,36 @@ flowchart LR
 │   │   ├── tab-items.ts         # Captured clips of each tab (session storage)
 │   │   └── zip.ts               # CRC32 + STORE ZIP archive builder
 │   ├── content/
-│   │   ├── bridge.ts            # Isolated-world <-> page relay
+│   │   ├── bridge-protocol.ts   # Validation of untrusted page messages
+│   │   ├── bridge.ts            # Isolated-world message relay
 │   │   └── hook.ts              # In-page audio capture (MAIN world)
 │   ├── offscreen/
 │   │   ├── handler.ts           # Reassembles chunks and creates blob: URLs
 │   │   └── offscreen.ts         # Offscreen document entry point
 │   ├── options/
 │   │   ├── options.css          # Themeable options stylesheet
-│   │   └── options.ts           # Options page logic
+│   │   ├── options.ts           # Options page logic
+│   │   └── settings-actions.ts  # Save / reset with error reporting
 │   ├── popup/
+│   │   ├── clip-card-view.ts    # DOM of one clip card (preview, download)
+│   │   ├── clip-cards.ts        # Card cache reused across list updates
 │   │   ├── popup.css            # Themeable popup stylesheet
-│   │   └── popup.ts             # Popup UI logic
-│   └── shared/
-│       ├── audio-format.ts      # Audio formats: MIME / URL extension -> file extension
-│       ├── audio-sniff.ts       # Audio recognition from a blob's first bytes
-│       ├── base64.ts            # Chunked base64 (worker <-> offscreen)
-│       ├── config.ts            # Typed settings, validation & host matching
-│       ├── constants.ts         # Centralized constants & message types
-│       ├── errors.ts            # Message of a caught error
-│       └── types.ts             # Shared TypeScript contracts
+│   │   ├── popup.ts             # Popup & side panel UI logic
+│   │   └── view.ts              # Popup vs side panel helpers
+│   ├── shared/
+│   │   ├── audio-format.ts      # Audio formats: MIME / URL extension -> file extension
+│   │   ├── audio-sniff.ts       # Audio recognition from a blob's first bytes
+│   │   ├── base64.ts            # Chunked base64 (worker <-> offscreen)
+│   │   ├── config.ts            # Typed settings, validation & host matching
+│   │   ├── constants.ts         # Centralized constants & message types
+│   │   ├── dom.ts               # Typed element lookup for extension pages
+│   │   ├── errors.ts            # Message of a caught error
+│   │   ├── format.ts            # Clip list formatting & filters
+│   │   ├── roadmap.ts           # What's New & Roadmap data
+│   │   └── types.ts             # Shared TypeScript contracts
+│   └── whats-new/
+│       ├── whats-new.css        # What's New page stylesheet
+│       └── whats-new.ts         # What's New & Roadmap page
 ├── tests/                       # Regression tests (incl. zip-reader & offscreen)
 ├── AGENTS.md                    # Rules for AI coding agents
 ├── CONTRIBUTING.md
