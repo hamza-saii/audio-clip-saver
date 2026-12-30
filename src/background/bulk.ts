@@ -129,10 +129,14 @@ async function markSaved(tabId: number, keys: string[], deps: DownloadDeps): Pro
   }
 }
 
-/** Runs one bulk download at a time and tells the caller when one is already running. */
-export function createBulkRunner(deps: DownloadDeps) {
+/**
+ * Runs one bulk download at a time and tells the caller when one is already running.
+ * Create it once: `getDeps` is called for each run, so settings changed meanwhile apply.
+ */
+export function createBulkRunner(getDeps: () => DownloadDeps) {
   let running = false;
   return async function start(tabId: number, targets: DownloadTarget[]): Promise<void> {
+    const deps = getDeps();
     if (running) {
       deps.progress(tabId, "A bulk download is already running, please wait.", true);
       return;

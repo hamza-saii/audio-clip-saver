@@ -10,7 +10,6 @@ import {
   OFFSCREEN_MSG_TYPE,
   OFFSCREEN_PATH,
   OFFSCREEN_TARGET,
-  ZIP_MIME,
 } from "../shared/constants";
 import type { OffscreenMessage, OffscreenResponse } from "../shared/types";
 
@@ -127,8 +126,4 @@ export async function saveBytesViaOffscreen(
     // Closing the document also frees chunks of a job that failed halfway
     if (activeJobs === 0) await chrome.offscreen.closeDocument().catch(() => undefined);
   }
-}
-
-export function saveZipViaOffscreen(zip: Uint8Array, filename: string): Promise<void> {
-  return saveBytesViaOffscreen(zip, filename, ZIP_MIME, true);
 }

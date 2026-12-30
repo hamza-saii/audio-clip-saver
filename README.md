@@ -141,8 +141,9 @@ flowchart LR
 │   │   ├── audio-detect.ts      # Audio response detection (network)
 │   │   ├── bulk.ts              # Bulk ZIP / single download orchestration
 │   │   ├── http.ts              # HTTP header & byte-range URL helpers
-│   │   ├── index.ts             # Manifest V3 service worker
+│   │   ├── index.ts             # Service worker: wires chrome.* listeners
 │   │   ├── offscreen-client.ts  # Reference-counted offscreen save client
+│   │   ├── tab-items.ts         # Captured clips of each tab (session storage)
 │   │   └── zip.ts               # CRC32 + STORE ZIP archive builder
 │   ├── content/
 │   │   ├── bridge.ts            # Isolated-world <-> page relay

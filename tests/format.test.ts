@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatDuration, matchesClipFilter, uniqueExtensions } from "../src/shared/format";
+import {
+  formatDuration,
+  matchesClipFilter,
+  timeFields,
+  toAudioItems,
+  uniqueExtensions,
+} from "../src/shared/format";
 import type { AudioItem } from "../src/shared/types";
 
 const ITEMS: AudioItem[] = [
@@ -61,4 +67,16 @@ test("matchesClipFilter filters by extension and source", () => {
 
 test("uniqueExtensions returns sorted unique lowercase extensions", () => {
   assert.deepEqual(uniqueExtensions(ITEMS), ["m4a", "mp3"]);
+});
+
+test("timeFields: list time and a UTC stamp for file names", () => {
+  const fields = timeFields(new Date("2026-12-29T09:05:07Z"));
+  assert.equal(fields.stamp, "20261229090507");
+  assert.match(fields.time, /^\d{2}:05:07$/);
+});
+
+test("toAudioItems: anything that is not a list is empty", () => {
+  assert.deepEqual(toAudioItems(undefined), []);
+  assert.deepEqual(toAudioItems({ a: 1 }), []);
+  assert.equal(toAudioItems([{ key: "a" }]).length, 1);
 });
