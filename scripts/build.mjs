@@ -14,6 +14,7 @@ const entryPoints = [
   { in: "src/options/options.ts", out: "options" },
   { in: "src/whats-new/whats-new.ts", out: "whats-new" },
   { in: "src/offscreen/offscreen.ts", out: "offscreen" },
+  { in: "src/report/report.ts", out: "report" },
 ];
 
 // The side panel runs popup.js too, but must know it is the panel (its "Open in side
@@ -33,10 +34,12 @@ async function copyStaticAssets() {
   await writeSidePanelHtml();
   await cp(resolve(rootDir, "public/whats-new.html"), resolve(outDir, "whats-new.html"));
   await cp(resolve(rootDir, "public/offscreen.html"), resolve(outDir, "offscreen.html"));
+  await cp(resolve(rootDir, "public/report.html"), resolve(outDir, "report.html"));
   await cp(resolve(rootDir, "public/icons"), resolve(outDir, "icons"), { recursive: true });
   await cp(resolve(rootDir, "src/popup/popup.css"), resolve(outDir, "popup.css"));
   await cp(resolve(rootDir, "src/options/options.css"), resolve(outDir, "options.css"));
   await cp(resolve(rootDir, "src/whats-new/whats-new.css"), resolve(outDir, "whats-new.css"));
+  await cp(resolve(rootDir, "src/report/report.css"), resolve(outDir, "report.css"));
 }
 
 async function main() {

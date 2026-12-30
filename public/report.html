@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Audio Clip Saver — Report a problem</title>
+    <link rel="stylesheet" href="options.css" />
+    <link rel="stylesheet" href="report.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="pageHeader">
+        <img src="icons/icon-48.png" alt="" width="36" height="36" />
+        <div>
+          <h1>Report a problem</h1>
+          <p class="subtitle">Nothing is sent until you choose how to send it below.</p>
+        </div>
+      </header>
+
+      <section class="card">
+        <h2>1. What happened?</h2>
+        <label class="field">
+          <span>What did you do, what did you expect, and what happened instead?</span>
+          <textarea
+            id="description"
+            rows="5"
+            placeholder="I played a voice message, clicked Download all, and the ZIP was empty."
+          ></textarea>
+        </label>
+        <p class="hint">
+          Never paste a voice message, a link to a conversation, or someone's name.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>2. Diagnostics</h2>
+        <label class="field">
+          <span>Added to your report. You can edit or delete any of it.</span>
+          <textarea id="diagnostics" rows="12" spellcheck="false"></textarea>
+        </label>
+        <p class="hint">
+          Versions, settings and the last errors since Chrome started. No audio, no conversation,
+          and every web address is replaced by <code>&lt;url&gt;</code>.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>3. Send it</h2>
+        <div class="channels">
+          <a id="emailLink" class="channel" hidden>
+            <strong>Send by email</strong>
+            <span class="hint">No account needed. Opens your email app.</span>
+          </a>
+          <a id="formLink" class="channel" target="_blank" rel="noopener noreferrer" hidden>
+            <strong>Fill in the online form</strong>
+            <span class="hint">No account needed.</span>
+          </a>
+          <a id="githubLink" class="channel" target="_blank" rel="noopener noreferrer">
+            <strong>Open a GitHub issue</strong>
+            <span class="hint">Needs a GitHub account. The report is public.</span>
+          </a>
+          <a id="storeLink" class="channel" target="_blank" rel="noopener noreferrer">
+            <strong>Chrome Web Store support</strong>
+            <span class="hint">Needs a Google account. The report is copied: paste it there.</span>
+          </a>
+        </div>
+        <footer class="actions">
+          <button type="button" id="copyBtn" class="secondaryBtn">Copy the report</button>
+          <span id="copyStatus" class="status" role="status" aria-live="polite"></span>
+        </footer>
+      </section>
+    </main>
+    <script src="report.js"></script>
+  </body>
+</html>

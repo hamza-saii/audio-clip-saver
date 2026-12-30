@@ -3,7 +3,7 @@
 // The side panel loads the same script from sidepanel.html (<body data-view="panel">).
 
 import { followThemeSetting } from "../shared/config";
-import { MSG_TYPE, storageKeyForTab, WHATS_NEW_PATH } from "../shared/constants";
+import { MSG_TYPE, REPORT_PATH, storageKeyForTab, WHATS_NEW_PATH } from "../shared/constants";
 import { requiredElement } from "../shared/dom";
 import { toAudioItems, uniqueExtensions, type SourceFilter } from "../shared/format";
 import type {
@@ -31,6 +31,7 @@ const clearBtn = requiredElement("clearBtn", HTMLButtonElement);
 const optionsBtn = requiredElement("optionsBtn", HTMLButtonElement);
 const sidePanelBtn = requiredElement("sidePanelBtn", HTMLButtonElement);
 const whatsNewBtn = requiredElement("whatsNewBtn", HTMLButtonElement);
+const reportBtn = requiredElement("reportBtn", HTMLButtonElement);
 
 const viewMode = viewModeOf(document.body.dataset.view);
 
@@ -257,6 +258,10 @@ if (viewMode === "panel") {
 
 whatsNewBtn.addEventListener("click", () => {
   void chrome.tabs.create({ url: chrome.runtime.getURL(WHATS_NEW_PATH) });
+});
+
+reportBtn.addEventListener("click", () => {
+  void chrome.tabs.create({ url: chrome.runtime.getURL(REPORT_PATH) });
 });
 
 optionsBtn.addEventListener("click", () => {

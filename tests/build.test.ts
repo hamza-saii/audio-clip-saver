@@ -1,11 +1,11 @@
-// Verifies that the build outputs a coherent extension (offscreen, options, whats-new, side panel, and icons included).
+// Verifies that the build outputs a coherent extension (offscreen, options, whats-new, report, side panel, and icons included).
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
-test("build: manifest, offscreen, options, whats-new, and icons exist in dist/", () => {
+test("build: manifest, offscreen, options, whats-new, report, and icons exist in dist/", () => {
   execFileSync(process.execPath, ["scripts/build.mjs"], { stdio: "pipe" });
   const manifest = JSON.parse(readFileSync("dist/manifest.json", "utf8"));
   assert.ok(manifest.permissions.includes("offscreen"), "missing offscreen permission");
@@ -34,6 +34,9 @@ test("build: manifest, offscreen, options, whats-new, and icons exist in dist/",
     "whats-new.css",
     "offscreen.html",
     "offscreen.js",
+    "report.html",
+    "report.js",
+    "report.css",
     "hook.js",
     "bridge.js",
     "icons/icon-16.png",
@@ -46,6 +49,11 @@ test("build: manifest, offscreen, options, whats-new, and icons exist in dist/",
   assert.match(readFileSync("dist/offscreen.html", "utf8"), /src="offscreen\.js"/);
   assert.match(readFileSync("dist/options.html", "utf8"), /src="options\.js"/);
   assert.match(readFileSync("dist/whats-new.html", "utf8"), /src="whats-new\.js"/);
+  const report = readFileSync("dist/report.html", "utf8");
+  assert.match(report, /src="report\.js"/);
+  // The report page reuses the settings page's layout and theme
+  assert.match(report, /href="options\.css"/);
+  assert.match(report, /href="report\.css"/);
 
   const panel = readFileSync("dist/sidepanel.html", "utf8");
   assert.match(panel, /<body data-view="panel">/);

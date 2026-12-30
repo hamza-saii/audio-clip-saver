@@ -23,7 +23,11 @@ export interface DownloadDeps {
   saveAsBulk?: boolean;
   /** Optional hook invoked after items are successfully saved. */
   markDownloaded?: (tabId: number, keys: string[]) => Promise<void>;
+  /** Optional hook told about each failure with its reason (for problem reports). */
+  onError?: (where: "bulk" | "download", message: string) => void;
 }
+
+const NOT_IN_LIST = "this audio is no longer in the list";
 
 export interface BulkResult {
   saved: number;
@@ -77,6 +81,7 @@ export async function runBulkDownload(
     if (!item) {
       // Evicted (maxItemsPerTab) or cleared since the popup was rendered
       failed.push(`#${n}`);
+      deps.onError?.("bulk", `#${n}: ${NOT_IN_LIST}`);
       continue;
     }
     try {
@@ -85,8 +90,9 @@ export async function runBulkDownload(
         data: await fetchWithTimeout(tabId, item, deps),
       });
       savedKeys.push(key);
-    } catch {
+    } catch (err) {
       failed.push(`#${n}`);
+      deps.onError?.("bulk", `#${n}: ${errorMessage(err)}`);
     }
   }
 
@@ -142,6 +148,7 @@ export function createBulkRunner(getDeps: () => DownloadDeps) {
     try {
       await runBulkDownload(tabId, targets, deps);
     } catch (err) {
+      deps.onError?.("bulk", errorMessage(err));
       deps.progress(tabId, `Error: ${errorMessage(err)}`, true);
     } finally {
       running = false;
@@ -156,7 +163,10 @@ export async function runSingleDownload(
 ): Promise<DownloadOneResponse> {
   try {
     const item = (await deps.getItems(tabId)).find((it) => it.key === target.key);
-    if (!item) return { ok: false, error: "this audio is no longer in the list" };
+    if (!item) {
+      deps.onError?.("download", `#${target.n}: ${NOT_IN_LIST}`);
+      return { ok: false, error: NOT_IN_LIST };
+    }
 
     const filename = entryName(item, target.n, deps.filenamePrefix ?? DEFAULT_FILENAME_PREFIX);
     if (item.source === "net") {
@@ -168,6 +178,7 @@ export async function runSingleDownload(
     await markSaved(tabId, [target.key], deps);
     return { ok: true };
   } catch (err) {
+    deps.onError?.("download", `#${target.n}: ${errorMessage(err)}`);
     return { ok: false, error: errorMessage(err) };
   }
 }

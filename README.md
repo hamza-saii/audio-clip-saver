@@ -45,6 +45,7 @@ Chrome Manifest V3 extension built with strict **TypeScript** — local-first, p
 - **Per-tab isolation & live badge**: captured items are stored per tab in `chrome.storage.session` and cleared automatically when a tab closes.
 - **Configurable Options page**: customize allowed hosts, excluded URL patterns, capture toggles, limits, timeouts, filename prefix, and light/dark/system theme (`chrome.storage.sync`).
 - **Local-first & privacy-friendly**: zero analytics, zero tracking, zero external servers. All audio processing happens locally in your browser.
+- **"Report a problem" page**: open it from the popup (⚑), the settings or What's New. It pre-fills a report with versions, settings and the last errors (every web address removed). You read and edit it, then send it by email, through a form, as a GitHub issue, or on the Chrome Web Store support tab. Nothing is sent automatically.
 
 ---
 
@@ -131,7 +132,8 @@ flowchart LR
 │   ├── manifest.json            # Chrome Manifest V3
 │   ├── offscreen.html           # Offscreen document (blob: URL creation)
 │   ├── options.html             # Settings page markup
-│   └── popup.html               # Popup markup
+│   ├── popup.html               # Popup markup
+│   └── report.html              # "Report a problem" page markup
 ├── scripts/
 │   ├── build.mjs                # esbuild bundler + static asset copier
 │   ├── generate-icons.mjs       # Zero-dependency PNG icon generator
@@ -140,6 +142,7 @@ flowchart LR
 │   ├── background/
 │   │   ├── audio-detect.ts      # Audio response detection (network)
 │   │   ├── bulk.ts              # Bulk ZIP / single download orchestration
+│   │   ├── error-log.ts         # Last errors for problem reports (session storage)
 │   │   ├── http.ts              # HTTP header & byte-range URL helpers
 │   │   ├── index.ts             # Service worker: wires chrome.* listeners
 │   │   ├── offscreen-client.ts  # Reference-counted offscreen save client
@@ -162,6 +165,9 @@ flowchart LR
 │   │   ├── popup.css            # Themeable popup stylesheet
 │   │   ├── popup.ts             # Popup & side panel UI logic
 │   │   └── view.ts              # Popup vs side panel helpers
+│   ├── report/
+│   │   ├── report.css           # Report page stylesheet (on top of options.css)
+│   │   └── report.ts            # "Report a problem" page
 │   ├── shared/
 │   │   ├── audio-format.ts      # Audio formats: MIME / URL extension -> file extension
 │   │   ├── audio-sniff.ts       # Audio recognition from a blob's first bytes
@@ -171,6 +177,7 @@ flowchart LR
 │   │   ├── dom.ts               # Typed element lookup for extension pages
 │   │   ├── errors.ts            # Message of a caught error
 │   │   ├── format.ts            # Clip list formatting & filters
+│   │   ├── report.ts            # Diagnostics text & report channel links
 │   │   ├── roadmap.ts           # What's New & Roadmap data
 │   │   └── types.ts             # Shared TypeScript contracts
 │   └── whats-new/
@@ -241,7 +248,7 @@ If you find **Audio Clip Saver** useful:
 - 💖 **Sponsor the project** on [GitHub Sponsors](https://github.com/sponsors/hamza-saii).
 - 🌟 **Leave a review** on the [Chrome Web Store](https://chromewebstore.google.com/detail/audio-clip-saver/bgbemmfneocoffllgooaeloeccbclofl).
 - ⭐ **Star the repository** to help others discover it.
-- 🐛 **Report bugs or suggest features** via [GitHub Issues](https://github.com/hamza-saii/audio-clip-saver/issues).
+- 🐛 **Report a bug** from the extension (⚑ in the popup), or suggest features via [GitHub Issues](https://github.com/hamza-saii/audio-clip-saver/issues).
 - 🔀 **Share a PR** or help improve compatibility and documentation.
 
 ---

@@ -181,3 +181,12 @@ button {
 .secondaryBtn:hover {
   background: var(--btn-secondary-hover);
 }
+
+/* A link that looks like a button (opens another extension page) */
+.linkBtn {
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}

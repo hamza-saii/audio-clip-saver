@@ -15,6 +15,7 @@ import {
   storageKeyForTab,
 } from "../shared/constants";
 import { guessExtension } from "../shared/audio-format";
+import { errorMessage } from "../shared/errors";
 import { timeFields } from "../shared/format";
 import type {
   AudioItem,
@@ -26,9 +27,21 @@ import type {
 } from "../shared/types";
 import { isAudioResponse } from "./audio-detect";
 import { createBulkRunner, runSingleDownload, type DownloadDeps } from "./bulk";
+import { createErrorLog } from "./error-log";
 import { getHeader, toWholeResourceUrl } from "./http";
 import { saveBytesViaOffscreen } from "./offscreen-client";
 import { createTabItemStore } from "./tab-items";
+
+// --- Last errors, for the "Report a problem" page ---------------------------
+
+const errorLog = createErrorLog(chrome.storage.session);
+
+self.addEventListener("error", (event) => {
+  void errorLog.record("worker", event.message);
+});
+self.addEventListener("unhandledrejection", (event) => {
+  void errorLog.record("worker", errorMessage(event.reason));
+});
 
 // --- Settings ---------------------------------------------------------------
 
@@ -175,6 +188,9 @@ function buildDownloadDeps(): DownloadDeps {
     filenamePrefix: currentConfig.filenamePrefix,
     saveAsBulk: currentConfig.saveAsBulk,
     markDownloaded: tabItems.markDownloaded,
+    onError: (where, message) => {
+      void errorLog.record(where, message);
+    },
   };
 }
 

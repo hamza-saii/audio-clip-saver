@@ -1,0 +1,36 @@
+/* "Report a problem" page: options.css gives the layout and theme, this adds the channels. */
+
+.channels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+}
+
+.channel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input-bg);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.channel[hidden] {
+  display: none;
+}
+
+.channel:hover,
+.channel:focus-visible {
+  border-color: var(--accent);
+}
+
+.channel strong {
+  color: var(--accent);
+}
+
+.channel .hint {
+  margin: 0;
+}

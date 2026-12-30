@@ -298,3 +298,49 @@ test("runner: each run reads the current settings", async () => {
   assert.match(names[0], /^first-/);
   assert.match(names[1], /^second-/);
 });
+
+// Problem reports: each failure reaches onError with its reason, not only its number.
+
+function recordErrors(deps: DownloadDeps) {
+  const errors: { where: string; message: string }[] = [];
+  deps.onError = (where, message) => errors.push({ where, message });
+  return errors;
+}
+
+test("bulk: each failed, timed-out or evicted audio is reported with its reason", async () => {
+  const { deps } = makeDeps({ fail: ["https://x.fbcdn.net/b"], hang: ["page:0:a"] });
+  const errors = recordErrors(deps);
+  await runBulkDownload(1, [...allTargets(), { key: "page:0:evicted", n: 4 }], deps);
+  assert.deepEqual(errors, [
+    { where: "bulk", message: "#2: boom" },
+    { where: "bulk", message: "#1: fetching audio: timed out after 50 ms" },
+    { where: "bulk", message: "#4: this audio is no longer in the list" },
+  ]);
+});
+
+test("bulk: a successful run reports no error", async () => {
+  const { deps } = makeDeps();
+  const errors = recordErrors(deps);
+  await runBulkDownload(1, allTargets(), deps);
+  assert.deepEqual(errors, []);
+});
+
+test("runner: an unexpected error is reported to onError too", async () => {
+  const { deps } = makeDeps();
+  const errors = recordErrors(deps);
+  deps.saveBytes = () => Promise.reject(new Error("download interrupted: USER_CANCELED"));
+  await createBulkRunner(() => deps)(1, allTargets());
+  assert.deepEqual(errors, [{ where: "bulk", message: "download interrupted: USER_CANCELED" }]);
+});
+
+test("single download: missing and failed audios are reported with the popup's number", async () => {
+  const { deps } = makeDeps({ fail: ["page:0:c"] });
+  const errors = recordErrors(deps);
+  await runSingleDownload(1, { key: "gone", n: 9 }, deps);
+  await runSingleDownload(1, { key: "page:0:c", n: 3 }, deps);
+  await runSingleDownload(1, { key: "page:0:a", n: 1 }, deps);
+  assert.deepEqual(errors, [
+    { where: "download", message: "#9: this audio is no longer in the list" },
+    { where: "download", message: "#3: boom" },
+  ]);
+});
