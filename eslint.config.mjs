@@ -10,6 +10,7 @@ export default tseslint.config(
       "node_modules/**",
       "scripts/**",
       "tests/**",
+      "e2e/**",
       "eslint.config.mjs",
     ],
   },

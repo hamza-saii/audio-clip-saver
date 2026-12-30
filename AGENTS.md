@@ -10,6 +10,7 @@ Chrome Manifest V3 extension in TypeScript, bundled with esbuild. See the README
 - `npm test`: regression tests (esbuild bundles `tests/**/*.test.ts` into `.test-dist/`, then `node --test`).
 - `npm run build`: builds the extension into `dist/`.
 - `npm run check`: all of the above. **Run it before saying a task is done.**
+- `npm run test:e2e`: end-to-end tests in Chromium with the built extension (`e2e/`). Run them when a change touches capture, downloads or an extension page.
 
 ## Download rules (bugs already hit)
 
@@ -29,6 +30,7 @@ Chrome Manifest V3 extension in TypeScript, bundled with esbuild. See the README
 - **Every fixed bug gets a regression test in `tests/` that fails without the fix.** Check it by reintroducing the bug temporarily.
 - **Logic that touches `chrome.*` sits behind injected dependencies** (`DownloadDeps` in `bulk.ts`) or is tested with a fake `globalThis.chrome` (see `tests/offscreen-client.test.ts`).
 - **Produced ZIP files are checked by reading them back** (`tests/helpers/zip-reader.ts`, CRC included), and with `unzip -t` when available.
+- **End-to-end tests (`e2e/`) never contact a real site**: every host goes through the local proxy in `e2e/server.ts`. A new scenario uses the fixture page (`e2e/fixture-page.ts`) and the harness, not `page.route` mocks: clips must take the browser's real network path, as on the real sites.
 - **All tests pass before saying the work is done.** Say what was only tested outside Chrome: nothing here replaces a real run in the browser.
 
 ## Dependency updates (Dependabot)

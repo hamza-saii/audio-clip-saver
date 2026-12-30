@@ -183,6 +183,7 @@ flowchart LR
 │   └── whats-new/
 │       ├── whats-new.css        # What's New page stylesheet
 │       └── whats-new.ts         # What's New & Roadmap page
+├── e2e/                         # End-to-end tests in Chromium (fake sites, harness)
 ├── tests/                       # Regression tests (incl. zip-reader & offscreen)
 ├── AGENTS.md                    # Rules for AI coding agents
 ├── CONTRIBUTING.md
@@ -213,9 +214,28 @@ flowchart LR
 | `npm run format`       | Format files with Prettier                                                   |
 | `npm run format:check` | Verify Prettier formatting                                                   |
 | `npm test`             | Run regression tests with `node --test`                                      |
+| `npm run test:e2e`     | Run end-to-end tests in Chromium with the built extension (see below)        |
 | `npm run build`        | Bundle the extension into `dist/`                                            |
 | `npm run watch`        | Rebuild on change with inline sourcemaps                                     |
 | `npm run clean`        | Remove `dist/` and `.test-dist/`                                             |
+
+### End-to-end tests
+
+`npm run test:e2e` builds the extension, starts Chromium with `dist/` loaded, and drives
+it like a user: a fake chat page plays clips, the popup downloads them, files are read
+back from disk (ZIPs with their CRCs and `unzip -t`).
+
+- **No real site is contacted.** The browser goes through a local proxy (`e2e/server.ts`)
+  that answers for `www.messenger.com`, `*.fbcdn.net` and `*.fbsbx.com` with a throwaway
+  certificate, so content scripts, host permissions and `webRequest` run as on the real sites.
+- **Browser:** Playwright's Chromium. Install it once with `npx playwright install chromium`,
+  or point to another Chromium with `E2E_CHROMIUM_PATH=/path/to/chrome`.
+  Branded Google Chrome cannot load unpacked extensions from the command line.
+- `E2E_HEADED=1` shows the window. `npm run test:e2e -- downloads` runs one file.
+- Needs `openssl` (for the certificate). Not part of `npm run check`: CI runs it as its own job.
+
+What they cannot cover: the real Messenger (login, changing markup, Meta's terms) and the
+"Save as" dialog. Try a real voice message in Chrome before each release.
 
 ---
 
